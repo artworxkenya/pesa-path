@@ -1,0 +1,1869 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pesa Path — A Money Decisions Simulator</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,800&family=JetBrains+Mono:wght@400;600&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #eef7f4;
+    --bg-2: #e3f0ec;
+    --bg-3: #d8ebe4;
+    --card: #ffffff;
+    --card-2: #f5fbf8;
+    --ink: #1a2e2a;
+    --ink-2: #4a6660;
+    --ink-3: #8aa39d;
+    --line: #cde3dc;
+    --line-2: #b8d4cc;
+    --accent: #2d8470;
+    --accent-2: #1f6657;
+    --gold: #d49a2a;
+    --gold-soft: #f4e2b3;
+    --green: #3fa56d;
+    --green-bg: #e0f2e7;
+    --red: #c25656;
+    --red-bg: #f7e4e4;
+    --orange: #d18534;
+    --orange-bg: #fbeed9;
+    --blue: #4a90b8;
+    --sky: #aed4e0;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: linear-gradient(180deg, var(--bg) 0%, var(--bg-2) 100%);
+    color: var(--ink); font-family: 'Manrope', sans-serif; min-height: 100vh;
+  }
+  body { padding: 24px 16px 80px; }
+  .wrap { max-width: 720px; margin: 0 auto; }
+  .display { font-family: 'Fraunces', serif; font-weight: 800; letter-spacing: -0.02em; line-height: 1.05; }
+  .mono { font-family: 'JetBrains Mono', monospace; }
+
+  h1.title { font-size: clamp(38px, 8vw, 64px); margin-bottom: 8px; color: var(--ink); }
+  h1.title .accent { color: var(--accent); font-style: italic; }
+  .tag { color: var(--ink-2); font-size: 14px; margin-bottom: 32px; }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 24px;
+    margin-bottom: 16px;
+    box-shadow: 0 2px 12px rgba(45, 132, 112, 0.04);
+  }
+  .card.gold { border-color: var(--gold); border-width: 2px; }
+  .card.surprise { border-color: var(--orange); background: var(--orange-bg); }
+  .card h2 { font-family: 'Fraunces', serif; font-size: 22px; font-weight: 600; margin-bottom: 12px; line-height: 1.25; color: var(--ink); }
+  .card h3 { font-family: 'Fraunces', serif; font-size: 18px; font-weight: 600; margin-bottom: 8px; color: var(--ink); }
+  .card p { color: var(--ink-2); margin-bottom: 12px; line-height: 1.55; font-size: 15px; }
+  .card p strong { color: var(--ink); }
+
+  .btn {
+    display: block; width: 100%;
+    padding: 14px 18px;
+    border-radius: 12px;
+    border: 1.5px solid var(--line);
+    background: var(--card-2);
+    color: var(--ink);
+    text-align: left; cursor: pointer;
+    font-family: inherit; font-size: 15px;
+    line-height: 1.4; margin-bottom: 8px;
+    transition: all 0.15s;
+  }
+  .btn:hover:not(:disabled) {
+    border-color: var(--accent);
+    background: var(--card);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(45, 132, 112, 0.1);
+  }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn .label { font-weight: 600; margin-bottom: 4px; }
+  .btn .meta { font-size: 12px; color: var(--ink-3); font-family: 'JetBrains Mono', monospace; }
+  .btn .cost { float: right; color: var(--ink-2); font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 600; }
+  .btn.primary {
+    background: var(--accent); color: white;
+    border-color: var(--accent); font-weight: 700; text-align: center;
+  }
+  .btn.primary:hover { background: var(--accent-2); border-color: var(--accent-2); }
+  .btn.warn { border-color: var(--orange); }
+  .btn.danger-cost .cost { color: var(--red); font-weight: 700; }
+  .btn.sel { border-color: var(--accent); background: var(--card); border-width: 2px; }
+
+  .pill {
+    display: inline-block; padding: 4px 10px;
+    border-radius: 999px; font-size: 11px;
+    font-family: 'JetBrains Mono', monospace;
+    background: var(--bg-3); color: var(--ink-2);
+    border: 1px solid var(--line); letter-spacing: 0.04em;
+  }
+  .pill.q { background: var(--gold); color: #5a4012; border-color: var(--gold); font-weight: 700; }
+  .pill.surprise { background: var(--orange); color: white; border-color: var(--orange); font-weight: 700; }
+
+  .hud {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 14px 16px; margin-bottom: 16px;
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px;
+    box-shadow: 0 2px 8px rgba(45, 132, 112, 0.05);
+  }
+  .hud .stat { text-align: center; }
+  .hud .stat .v { font-family: 'JetBrains Mono', monospace; font-size: 16px; font-weight: 700; color: var(--ink); }
+  .hud .stat .v.pos { color: var(--green); }
+  .hud .stat .v.neg { color: var(--red); }
+  .hud .stat .l { font-size: 10px; color: var(--ink-3); text-transform: uppercase; letter-spacing: 0.08em; margin-top: 2px; }
+
+  .info-toggle {
+    font-size: 13px; color: var(--accent);
+    cursor: pointer; user-select: none;
+    padding: 8px 0; font-weight: 600;
+  }
+  .info-toggle:hover { color: var(--accent-2); }
+  .info-body {
+    display: none; padding: 14px;
+    background: var(--bg-2); border-radius: 10px;
+    border: 1px solid var(--line); margin-top: 8px;
+    font-size: 13px; color: var(--ink-2); line-height: 1.6;
+  }
+  .info-body.open { display: block; }
+  .info-body strong { color: var(--ink); }
+  .info-body p { margin-bottom: 6px; }
+
+  .quarter-banner {
+    background: linear-gradient(90deg, rgba(212, 154, 42, 0.15), transparent);
+    border-left: 3px solid var(--gold);
+    padding: 10px 14px; margin-bottom: 16px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px; color: var(--ink-2);
+    letter-spacing: 0.06em;
+  }
+
+  .progress { display: flex; gap: 4px; margin-bottom: 20px; }
+  .progress .seg { flex: 1; height: 4px; background: var(--bg-3); border-radius: 2px; }
+  .progress .seg.done { background: var(--accent); }
+  .progress .seg.cur { background: var(--gold); }
+
+  .recap {
+    background: var(--card);
+    border: 1.5px solid var(--gold);
+    border-radius: 14px; padding: 20px;
+    margin-bottom: 16px;
+  }
+  .recap .row {
+    display: flex; justify-content: space-between;
+    padding: 8px 0; border-bottom: 1px dashed var(--line);
+    font-family: 'JetBrains Mono', monospace; font-size: 14px;
+  }
+  .recap .row:last-child { border-bottom: none; }
+  .recap .row .l { color: var(--ink-2); }
+  .recap .row .v { color: var(--ink); font-weight: 600; }
+  .recap .row .v.pos { color: var(--green); }
+  .recap .row .v.neg { color: var(--red); }
+  .recap .row.total {
+    font-weight: 700; color: var(--accent);
+    border-top: 2px solid var(--accent); margin-top: 8px;
+    padding-top: 12px; border-bottom: none; font-size: 15px;
+  }
+
+  .story {
+    background: var(--card-2);
+    border-left: 4px solid var(--accent);
+    padding: 16px 20px; border-radius: 8px;
+    margin: 12px 0; line-height: 1.65;
+    font-size: 15px; color: var(--ink);
+    font-family: 'Fraunces', serif;
+    font-style: italic; font-weight: 400;
+  }
+  .story.bad { border-left-color: var(--red); background: var(--red-bg); }
+  .story.good { border-left-color: var(--green); background: var(--green-bg); }
+
+  .end-scores {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 12px; margin: 20px 0;
+  }
+  .end-score {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px; padding: 20px;
+    text-align: center;
+  }
+  .end-score .label {
+    font-size: 11px; color: var(--ink-3);
+    text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 6px;
+  }
+  .end-score .value {
+    font-family: 'Fraunces', serif;
+    font-size: 30px; font-weight: 800;
+  }
+  .end-score .value.pos { color: var(--green); }
+  .end-score .value.neg { color: var(--red); }
+  .end-score .value.gold { color: var(--gold); }
+  .end-score .sub {
+    font-size: 11px; color: var(--ink-2);
+    margin-top: 4px; font-family: 'JetBrains Mono', monospace;
+  }
+
+  .insight {
+    padding: 14px 16px; border-radius: 10px;
+    background: var(--card-2); border: 1px solid var(--line);
+    margin-bottom: 10px;
+  }
+  .insight.bad { background: var(--red-bg); border-color: var(--red); }
+  .insight.good { background: var(--green-bg); border-color: var(--green); }
+  .insight.neutral { background: var(--orange-bg); border-color: var(--gold); }
+  .insight .head {
+    font-family: 'Fraunces', serif;
+    font-size: 16px; font-weight: 600;
+    margin-bottom: 4px; color: var(--ink);
+  }
+  .insight .body { font-size: 14px; color: var(--ink-2); line-height: 1.55; }
+
+  .track-cards { display: grid; grid-template-columns: 1fr; gap: 12px; }
+  .track-card {
+    background: var(--card);
+    border: 2px solid var(--line);
+    border-radius: 14px; padding: 18px;
+    cursor: pointer; transition: all 0.15s;
+  }
+  .track-card:hover {
+    border-color: var(--accent);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(45, 132, 112, 0.12);
+  }
+  .track-card .name {
+    font-family: 'Fraunces', serif;
+    font-size: 22px; font-weight: 700;
+    margin-bottom: 4px; color: var(--ink);
+  }
+  .track-card .age {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; color: var(--accent); font-weight: 600;
+    text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 8px;
+  }
+  .track-card .desc { font-size: 13px; color: var(--ink-2); line-height: 1.5; }
+
+  .mode-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .mode-card {
+    background: var(--card);
+    border: 2px solid var(--line);
+    border-radius: 12px; padding: 16px;
+    cursor: pointer; transition: all 0.15s;
+  }
+  .mode-card:hover, .mode-card.sel {
+    border-color: var(--accent);
+    background: var(--card);
+    transform: translateY(-1px);
+  }
+  .mode-card .name {
+    font-family: 'Fraunces', serif;
+    font-size: 18px; font-weight: 700;
+    margin-bottom: 4px; color: var(--ink);
+  }
+  .mode-card .desc { font-size: 12px; color: var(--ink-3); }
+
+  .salary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .salary-pick {
+    background: var(--card);
+    border: 2px solid var(--line);
+    border-radius: 12px; padding: 14px;
+    cursor: pointer; transition: all 0.15s;
+  }
+  .salary-pick:hover, .salary-pick.sel {
+    border-color: var(--accent); background: var(--card);
+    transform: translateY(-1px);
+  }
+  .salary-pick .name { font-weight: 700; margin-bottom: 4px; color: var(--ink); }
+  .salary-pick .amt {
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--accent); font-size: 13px; font-weight: 600;
+  }
+  .salary-pick .desc { font-size: 11px; color: var(--ink-3); margin-top: 4px; }
+
+  .lifestyle-row { display: flex; gap: 8px; margin-bottom: 8px; }
+  .lifestyle-row .btn { margin-bottom: 0; flex: 1; text-align: center; }
+
+  .footer-note {
+    text-align: center; font-size: 11px;
+    color: var(--ink-3); margin-top: 24px;
+    font-family: 'JetBrains Mono', monospace;
+    letter-spacing: 0.05em;
+  }
+
+  .back-link {
+    display: inline-block; font-size: 13px;
+    color: var(--ink-3); cursor: pointer;
+    margin-bottom: 12px; font-weight: 500;
+  }
+  .back-link:hover { color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+
+<script>
+// ============================================================
+// PESA PATH — Multi-track Kenyan financial literacy simulator
+// Tracks: Teens (13-17), Uni Students, Young Professionals
+// ============================================================
+
+const STATE = {
+  screen: 'intro',
+  track: null, // 'teens' | 'uni' | 'adults'
+  mode: null,  // 'quick' | 'deep'
+  salary: null, lifestyle: null,
+  cash: 0, assets: 0, liabilities: 0,
+  peace: 70, future: 50,
+  quarter: 1, scenarioIdx: 0,
+  log: [], tags: {},
+  lastProcessedQuarter: 0,
+  pendingStory: null,
+  surpriseQueue: [], // surprises to fire at next decision
+};
+
+// ============================================================
+// TRACK CONFIGS
+// ============================================================
+const TRACKS = {
+  adults: {
+    name: 'Young Professional',
+    age: 'AGES 22 — 35',
+    desc: 'You\'ve got a salary, family expects, friends are getting married, the broker keeps calling about plots. Navigate one year of real Kenyan adult money decisions.',
+    salaryOptions: {
+      entry: { name: 'Entry-level', amt: 35000, desc: 'Fresh from campus, hustle role' },
+      mid:   { name: 'Mid-level',   amt: 60000, desc: '2-3 yrs in, finding your feet' },
+      senior:{ name: 'Senior',      amt: 100000, desc: 'Lead, specialist, comfortable' },
+      exec:  { name: 'Executive',   amt: 180000, desc: 'Manager, consultant, thriving' },
+    },
+    lifestyleOptions: {
+      modest:      { name: 'Modest',      cost: 25000, desc: 'Bedsit in Roysambu/Kahawa. Cooking. Matatu life.' },
+      comfortable: { name: 'Comfortable', cost: 45000, desc: '1BR decent area. Mix of cooking + Glovo. Bolt sometimes.' },
+      baller:      { name: 'Baller',      cost: 80000, desc: 'Kilimani-tier apt. Eating out often. Uber Black Fridays.' },
+    },
+    initialPeace: 70, initialFuture: 50,
+  },
+  uni: {
+    name: 'University Student',
+    age: 'AGES 18 — 23',
+    desc: 'HELB just landed. Side hustles. The friend who always wants to "link up." Comrades to feed. Navigate two semesters of campus money.',
+    salaryOptions: {
+      helb_low:  { name: 'HELB only',         amt: 12000, desc: 'Just the boom. Tight but standard.' },
+      helb_side: { name: 'HELB + side hustle', amt: 22000, desc: 'Boom + small graphic design or M-Pesa hustle.' },
+      sponsored: { name: 'Sponsored',          amt: 35000, desc: 'Parents are funding well. Boom is bonus.' },
+      side_main: { name: 'Strong side hustle', amt: 45000, desc: 'Tech freelance, content, or small business.' },
+    },
+    lifestyleOptions: {
+      hostel:    { name: 'Hostel/dorm',     cost: 8000,  desc: 'Cheap, communal, mama Sarah for food.' },
+      shared:    { name: 'Shared bedsit',   cost: 16000, desc: 'Roomie, sharing rent, occasional Glovo.' },
+      solo:      { name: 'Solo bedsit',     cost: 25000, desc: 'Privacy, your own space, premium campus life.' },
+    },
+    initialPeace: 65, initialFuture: 45,
+  },
+  teens: {
+    name: 'High School Teen',
+    age: 'AGES 13 — 17',
+    desc: 'Pocket money from parents. Phone temptations. Friends with newer kicks. Birthday cash from shosho. Navigate one school term of teen money decisions.',
+    salaryOptions: {
+      pocket_low:  { name: 'Day-school basic', amt: 800,  desc: '200/week pocket money. Lunch already covered.' },
+      pocket_mid:  { name: 'Boarding school',  amt: 2000, desc: '500/week + 8K visiting day boost.' },
+      pocket_big:  { name: 'Generous parents', amt: 4000, desc: '1K/week + birthday/grade rewards.' },
+      hustler:     { name: 'Mini-hustler',     amt: 5500, desc: 'Pocket money + you sell snacks/braids/tech help.' },
+    },
+    lifestyleOptions: {
+      basic:    { name: 'Basic',     cost: 400,  desc: 'Snacks, occasional matatu, school stuff covered.' },
+      social:   { name: 'Social',    cost: 1200, desc: 'You hang out, sodas, occasional Java with friends.' },
+      flashy:   { name: 'Flashy',    cost: 2500, desc: 'Latest things, fashion matters, regular outings.' },
+    },
+    initialPeace: 75, initialFuture: 40,
+  },
+};
+
+// ============================================================
+// SCENARIOS — three banks, one per track
+// Each scenario: { id, q, core, title, setup, choices[] }
+// Choice: { label, meta, cost, apply(state) -> story string }
+// ============================================================
+
+const ADULT_SCENARIOS = [
+  // ---------- QUARTER 1 ----------
+  {
+    id: 'q1_first_salary', q: 1, core: true,
+    title: 'First salary just hit',
+    setup: 'Salary just landed. M-Pesa notification, sweet. The whole month\'s expenses already came out automatically. What\'s in your hand now is YOUR money. Question is what to do with it.',
+    choices: [
+      { label: 'Send half home as appreciation, blow the rest', meta: 'Familial peace, zero discipline',
+        apply: (s) => { const amt = Math.min(s.cash * 0.5, 30000); s.cash -= amt; s.peace += 8; s.future -= 4; s.tags.blackTaxStart = true;
+          return story('You send 20K home. Mum literally cries on the phone. You also buy a nice meal at Java, drinks Friday, one impulse jacket from Toi. Money gone, but the call home was worth it.'); } },
+      { label: 'Open MMF + SACCO, lock in 40%', meta: 'Boring. Building infrastructure.',
+        apply: (s) => { const amt = Math.min(s.cash * 0.4, 25000); s.cash -= amt; s.assets += amt; s.future += 12; s.peace += 4; s.tags.startedMMF = true; s.tags.startedSacco = true;
+          return story('You sign up with Etica MMF and Stima SACCO. Auto-debit set for next month. The interfaces are ugly, the 10% interest is real. Future you is already nodding.'); } },
+      { label: 'New phone on installments', meta: 'Galaxy A55 on Lipa Mdogo Mdogo',
+        apply: (s) => { s.liabilities += 42000; s.peace -= 3; s.future -= 8; s.tags.consumerDebt = true;
+          return story('Phone is gorgeous. The 11-month installment is now a recurring guest in your M-Pesa. You\'ll feel it more than you think. The camera is fire ngl.'); } },
+      { label: 'Lock 60% in SACCO, deposit and forget', meta: 'Locks in but builds borrowing power',
+        apply: (s) => { const amt = Math.min(s.cash * 0.6, 35000); s.cash -= amt; s.assets += amt; s.future += 14; s.peace += 2; s.tags.startedSacco = true;
+          return story('Stima or Mwalimu — you pick based on a friend\'s referral. Deposit locked but you can borrow 3x against it later. Old-school move. Smart.'); } },
+      { label: 'Treat yourself — Diani weekend, you earned it', meta: 'YOLO. Hard.',
+        apply: (s) => { const amt = Math.min(s.cash * 0.8, 38000); s.cash -= amt; s.peace += 12; s.future -= 12; s.tags.lifestyleCreepEarly = true;
+          return story('Diani was incredible. Photos slap. Came back broke but spiritually full. Then Monday hit and you remembered rent is in 3 weeks.'); } },
+    ],
+  },
+  {
+    id: 'q1_50k_loan', q: 1, core: true,
+    title: 'You need 80K, fast',
+    setup: 'Your laptop just died mid-project. Replacement is 80K. Client deadline is Friday. You need this money now.',
+    choices: [
+      { label: 'Bank loan (15% p.a., proper paperwork)', meta: 'Boring, formal, traceable',
+        apply: (s) => { s.cash += 80000; s.liabilities += 92000; s.peace -= 4; s.tags.bankLoan = true;
+          return story('Equity processes it in 3 days. Just enough time. Repayment over 12 months. Your salary slip is now their hostage but it\'s honest work.'); } },
+      { label: 'SACCO loan (12% p.a., guarantor needed)', meta: 'Cheaper, friend signs',
+        apply: (s) => { s.cash += 80000; s.liabilities += 89600; s.peace -= 2; s.future += 2; s.tags.saccoLoan = true;
+          return story('Your cousin guarantees you. You guarantee him for his motorbike loan next month. The 12% rate is a quiet win.'); } },
+      { label: 'Stack mobile loans (Fuliza + Tala + Branch)', meta: 'Fast, brutal rates',
+        apply: (s) => { s.cash += 80000; s.liabilities += 104000; s.peace -= 14; s.future -= 12; s.tags.stackedLoans = true;
+          return story('Three apps in an hour. The deduction starts immediately. They don\'t coordinate, they just take. Next salary will be eaten alive.'); } },
+      { label: 'Shylock from your hood — 20% per MONTH', meta: 'No paperwork. Bring your logbook.',
+        apply: (s) => { s.cash += 80000; s.liabilities += 96000; s.peace -= 18; s.future -= 15; s.tags.shylock = true;
+          return story('Mzee gives you 80K cash, takes your logbook copy and ID number. "Bro tu hii ni kawaida." 20% per month. No payment in 60 days, the auctioneer\'s number is already in his phone.'); } },
+      { label: 'Decline the job, miss the deadline', meta: 'No debt, no money',
+        apply: (s) => { s.peace -= 5; s.future += 1; s.tags.missedOpportunity = true;
+          return story('You explain to the client. They ghost you. Word travels. Two other clients ghost over the next month. You preserved peace at the cost of network.'); } },
+    ],
+  },
+  {
+    id: 'q1_savings_vehicle', q: 1, core: true,
+    title: 'Where do you actually save?',
+    setup: 'You\'ve decided you NEED to start saving properly. Your friend group has loud opinions. You actually need to choose.',
+    choices: [
+      { label: 'Chama with 8 friends, 10K/mo, rotating payout', meta: 'Social, accountable, vibes-based',
+        apply: (s) => { s.cash -= Math.min(s.cash, 10000); s.peace += 5; s.future += 2; s.tags.chama = true;
+          return story('Member #4 in the rotation. You get the 80K payout in October. WhatsApp group is mostly memes but the structure works. Until it doesn\'t.'); } },
+      { label: 'Money Market Fund — 10% p.a., flexible', meta: 'Liquid, decent, boring',
+        apply: (s) => { s.cash -= Math.min(s.cash, 15000); s.assets += 15000; s.future += 8; s.tags.mmf = true; s.tags.startedMMF = true;
+          return story('Etica or CIC. 5K monthly auto-debit set up. Money compounds quietly. In 6 months you\'ll forget it\'s there. That\'s the point.'); } },
+      { label: 'SACCO — 12% dividend + 3x borrowing power', meta: 'Locked in, money has utility',
+        apply: (s) => { s.cash -= Math.min(s.cash, 20000); s.assets += 20000; s.future += 11; s.peace -= 1; s.tags.startedSacco = true;
+          return story('Mwalimu, Stima, or Hazina. Deposits aren\'t coming back fast but you can borrow against them at low rates. You\'re thinking like a 40-year-old.'); } },
+      { label: 'Split: MMF + SACCO + chama', meta: 'Diversified. Sophisticated.',
+        apply: (s) => { s.cash -= Math.min(s.cash, 30000); s.assets += 30000; s.future += 14; s.peace += 4; s.tags.diversified = true; s.tags.startedMMF = true; s.tags.startedSacco = true;
+          return story('You sound insufferable explaining this to friends but the math is on your side. Liquidity, locked-in, social — all covered.'); } },
+      { label: 'Crypto — buy ETH and HODL', meta: 'Volatile, allegedly huge upside',
+        apply: (s) => { s.cash -= Math.min(s.cash, 25000); s.assets += 25000; s.tags.crypto = true; s.future -= 2; s.peace -= 4;
+          return story('You buy ETH at 270K. By Q3 it\'s either 380K or 180K. Roll the dice with your savings.'); } },
+    ],
+  },
+  {
+    id: 'q1_kilimani_creep', q: 1, core: false,
+    title: 'Your roomie wants Kilimani',
+    setup: 'Roommate just got promoted. Wants to move to a 2BR Kilimani — 95K rent split. Current Kahawa West place is 35K split. He\'s asking if you\'re in.',
+    choices: [
+      { label: 'Move with him — Kilimani is the dream', meta: 'Lifestyle creep with a view',
+        apply: (s) => { s.tags.kilimaniMove = true; s.lifestyle = 'baller';
+          return story('Lifestyle just upgraded permanently. New rent is 47.5K. Plus you can\'t live in Kilimani and Glovo cheap food — vibe doesn\'t match. Monthly budget just inflated 50%.'); } },
+      { label: 'Stay where you are, find a new roomie', meta: 'Boring, financially sane',
+        apply: (s) => { s.peace -= 2; s.future += 4;
+          return story('You find a quiet Safcom guy. Pays on time. The vibe is different but the bank account is happier. Sometimes boring is the answer.'); } },
+      { label: 'Move alone to a cheaper bedsit', meta: 'Solitude + max savings',
+        apply: (s) => { s.lifestyle = 'modest'; s.future += 8; s.peace -= 5;
+          return story('14K bedsit in Roysambu. Saving like crazy. Also haven\'t had a guest in 4 months. The price of discipline is sometimes loneliness.'); } },
+    ],
+  },
+
+  // ---------- QUARTER 2 ----------
+  {
+    id: 'q2_black_tax', q: 2, core: true,
+    title: 'The family WhatsApp group',
+    setup: 'Your aunt is in hospital. Bill so far: 60K and counting. Family is "looking up to you" — cousins in school, uncle says "when I get paid." Everyone\'s waiting on you.',
+    choices: [
+      { label: 'Send the full 60K, no questions', meta: 'It\'s family. End of discussion.',
+        cost: 60000,
+        apply: (s) => { s.peace += 8; s.future -= 8; s.tags.blackTaxFull = true;
+          return story('You send it. Your mum\'s message is three crying emojis and "asante mwanangu." Your aunt recovers. Two months later another cousin is "stuck at school." This pattern is now a feature not a bug.'); } },
+      { label: 'Send 25K, ask siblings to chip in', meta: 'Boundary-setting, awkward',
+        cost: 25000,
+        apply: (s) => { s.peace += 2; s.future -= 2; s.tags.blackTaxSplit = true;
+          return story('You send 25K and post in the group: "I\'ve done my part, who else?" Two cousins thumbs-up. None send anything. Sister sends 10K. You\'re the responsible one again, but at least you set a precedent.'); } },
+      { label: 'Take a Fuliza, send the 60K', meta: 'You don\'t have it but...',
+        apply: (s) => { s.cash += 60000; s.cash -= Math.min(s.cash, 60000); s.liabilities += 64500; s.peace += 3; s.future -= 14;
+          return story('Fuliza covers what you didn\'t have. Next salary will be eaten alive — Fuliza takes its cut before you even see the money. You bought peace today by mortgaging next month\'s breathing room.'); } },
+      { label: 'Send 10K, explain you\'re also stretched', meta: 'Honesty hurts',
+        cost: 10000,
+        apply: (s) => { s.peace -= 7; s.future += 4; s.tags.blackTaxFirm = true;
+          return story('Mum is silent for a day. Aunt recovers anyway — others stepped up. Your relationship with one cousin is slightly cold. Boundaries cost relationships sometimes.'); } },
+      { label: 'Sign mum onto family medical cover (8K/mo)', meta: 'Real product, future protection',
+        apply: (s) => { s.cash -= Math.min(s.cash, 8000); s.peace += 6; s.future += 12; s.tags.familyCover = true;
+          return story('You sign your parents up to a Britam family floater — 8K/month, 1M cover. You also send 10K for the current bill. Going forward, hospital scares don\'t hit your savings the same way. This is what "responsibility without resentment" looks like.'); } },
+    ],
+  },
+  {
+    id: 'q2_ruracio', q: 2, core: true,
+    title: 'Your boy is hosting his ruracio',
+    setup: 'Your best friend Kevo is paying ruracio in 6 weeks. Boys committee budget per groomsman: 45,000 — chairs, tents, mzee\'s slot, nyama, plus your suit.',
+    choices: [
+      { label: 'Send the full 45K — he\'s your guy', meta: 'Friendship tax. Real one.',
+        cost: 45000,
+        apply: (s) => { s.peace += 7; s.future -= 7; s.tags.ruracioFull = true;
+          return story('Kevo gets married. The day is beautiful. You\'re in every photo. Two years from now when YOU host yours, he and the boys come through with no questions. Sometimes friendship is the long-term investment.'); } },
+      { label: 'Negotiate — send 25K', meta: 'Tight but honest',
+        cost: 25000,
+        apply: (s) => { s.peace += 2; s.future -= 2; s.tags.ruracioPartial = true;
+          return story('Committee chair gets it. You contribute what you can and make up for it on logistics. Some boys grumble, most don\'t.'); } },
+      { label: 'Take a Fuliza/loan to fund it', meta: 'Vibe-funded, future-mortgaged',
+        apply: (s) => { s.liabilities += 49000; s.peace += 4; s.future -= 11; s.tags.ruracioFuliza = true;
+          return story('You hit Fuliza for 45K. Wedding glorious. Three months later you\'re still paying. Fuliza ate two salaries. Photos are nice though.'); } },
+      { label: 'Skip the contribution, just show up', meta: 'Awkward but free',
+        apply: (s) => { s.peace -= 9; s.tags.ruracioSkip = true;
+          return story('You attend without contributing. The boys notice. Kevo doesn\'t say anything but the dynamic is different. Six months later when you\'re going through something, the group chat is unusually quiet.'); } },
+    ],
+  },
+  {
+    id: 'q2_diani', q: 2, core: false,
+    title: 'The squad wants Diani',
+    setup: 'Group of 5, three nights, Diani in 2 weeks. Per-person budget: 55,000. The chat is wild with planning. You\'re the only one who hasn\'t paid.',
+    choices: [
+      { label: 'Pay up, go all in', meta: 'Memories matter',
+        cost: 55000,
+        apply: (s) => { s.peace += 12; s.future -= 9;
+          return story('Diani was unreal. Photos. Food. Beach. Came back glowing. The 55K was worth it. Future-you sees this differently in 2 months.'); } },
+      { label: 'Go but skip expensive activities — 35K', meta: 'There but selective',
+        cost: 35000,
+        apply: (s) => { s.peace += 6; s.future -= 4;
+          return story('You went, did the beach, skipped jet ski and the fancy seafood spot. Group teased you twice. You lived.'); } },
+      { label: 'Decline — too expensive', meta: 'FOMO incoming',
+        apply: (s) => { s.peace -= 9; s.future += 6;
+          return story('Group chat wild for 3 days with photos. You watch from your bedsit. They\'ll be back. The money is still in your account. Both things true.'); } },
+      { label: 'Counter — Naivasha day trip instead', meta: 'Good middle ground',
+        cost: 8000,
+        apply: (s) => { s.peace += 5; s.future += 2;
+          return story('Three out of five agree. You do Naivasha as a day trip. Two still go Diani. You don\'t feel left out. You feel like the smartest person in the chat.'); } },
+    ],
+  },
+  {
+    id: 'q2_salary_bump', q: 2, core: false,
+    title: 'You got a 25% raise',
+    setup: 'Performance review went well. Salary just jumped 25%. The notification hits and you immediately think about how to spend it.',
+    choices: [
+      { label: 'Upgrade everything — apartment, car, lifestyle', meta: 'You earned it',
+        apply: (s) => { s.lifestyle = 'baller'; s.peace += 10; s.future -= 16; s.tags.lifestyleCreep = true;
+          return story('New apartment. New gym. Order out twice as often. Six months in, the raise has been completely consumed by lifestyle. You make more, save the same. Classic.'); } },
+      { label: 'Increase savings, lifestyle stays', meta: 'Pay yourself first',
+        apply: (s) => { s.future += 18; s.peace += 4; s.tags.payYourselfFirst = true;
+          return story('You auto-debit the entire raise to MMF and SACCO. Lifestyle exactly the same. Friends say you\'re acting broke. Future-you laughs in compounding interest.'); } },
+      { label: 'Split — half to lifestyle, half to savings', meta: 'Balanced',
+        apply: (s) => { s.future += 9; s.peace += 6;
+          return story('You upgrade gym, eat slightly better, also putting an extra 12K monthly into investments. Honest middle path. Sustainable.'); } },
+    ],
+  },
+
+  // ---------- QUARTER 3 ----------
+  {
+    id: 'q3_safcom_rally', q: 3, core: true,
+    title: 'Safaricom is rallying',
+    setup: 'Safcom went from 14 to 18 in two weeks. Up 28%. CNBC Africa is talking. Your WhatsApp groups are loud. Your brokerage app is one tap away.',
+    choices: [
+      { label: 'Buy big — 150K position', meta: 'FOMO mode activated',
+        cost: 150000,
+        apply: (s) => { s.assets += 150000; s.tags.equityFOMO = true;
+          if (Math.random() < 0.55) { s.assets -= 45000; s.peace -= 12; s.future -= 6;
+            return story('Two weeks after you buy, Safcom dumps to 15. You\'re down 30%. You hold "for the long term" — what people say when they bought too high. The 150K is now 105K.'); }
+          else { s.assets += 30000; s.peace += 6; return story('Lucky timing. Stock keeps running to 22. You\'re up 22% on paper. You feel like a genius. You\'re not, but enjoy it.'); } } },
+      { label: 'Small position — 40K, just in case', meta: 'Toe in the water',
+        cost: 40000,
+        apply: (s) => { s.assets += 40000; s.future += 2;
+          if (Math.random() < 0.55) { s.assets -= 12000; return story('Stock pulls back. You\'re down 30%. But it\'s only 40K. You sleep fine.'); }
+          else { s.assets += 8000; return story('Worked out. Up 20%. You wish you\'d bought more. But you didn\'t and that\'s fine.'); } } },
+      { label: 'DCA — 20K monthly into NSE blue chips', meta: 'Boring, mathematical',
+        cost: 20000,
+        apply: (s) => { s.assets += 20000; s.future += 10; s.peace += 4; s.tags.dca = true;
+          return story('Monthly auto-buy across Safcom, Equity, KCB. You don\'t check the price. Eight months later you have 160K invested at average price. Cooler than chasing tops.'); } },
+      { label: 'Diversify — 80K across 4 stocks', meta: 'Spreading risk',
+        cost: 80000,
+        apply: (s) => { s.assets += 80000; s.future += 6; s.tags.diversifiedEquity = true;
+          if (Math.random() < 0.5) { s.assets += 12000; return story('Two up, one flat, one down. Net up 15%. Diversification working — you live to invest another day.'); }
+          else { s.assets -= 12000; return story('Three down, one up. Net down 15%. You feel okay because no single position killed you. Diversification working as intended even when it loses.'); } } },
+      { label: 'Skip — equities are too volatile', meta: 'Cash is king',
+        apply: (s) => { s.peace += 2; return story('You stay in cash. Safcom does whatever. You don\'t lose, don\'t win. Sometimes that\'s enough. Sometimes a missed opportunity. We\'ll see.'); } },
+    ],
+  },
+  {
+    id: 'q3_rate_hike', q: 3, core: true,
+    title: 'CBK just hiked rates',
+    setup: 'CBR went from 10% to 13%. Bank loans about to get expensive. New government bonds offering 16% yields. There\'s also an old 12% bond trading at 92K (face value 100K) on the secondary market.',
+    choices: [
+      { label: 'Buy the new 16% bond — 100K', meta: 'Lock in high yield',
+        cost: 100000,
+        apply: (s) => { s.assets += 100000; s.future += 14; s.peace += 5; s.tags.boughtBond = true;
+          return story('5-year bond at 16% p.a. You\'ll receive 8K every 6 months in interest, like clockwork. Boring is beautiful. You\'re becoming the bank.'); } },
+      { label: 'Buy the old 12% bond at 92K (face 100K)', meta: 'Discount play — capital + coupon',
+        cost: 92000,
+        apply: (s) => { s.assets += 100000; s.future += 12; s.tags.boughtDiscountBond = true;
+          return story('You bought 100K worth of bond for 92K. You\'ll get 12% interest on 100K AND 8K capital gain at maturity. Yield-to-maturity ~14%. Thinking like a fund manager.'); } },
+      { label: 'T-Bill — 91 days at 15%', meta: 'Short, safe, decent',
+        cost: 100000,
+        apply: (s) => { s.assets += 100000; s.future += 10; s.peace += 6;
+          return story('Three months from now you get back 103,750. Then reinvest. T-Bill ladder is becoming your thing. Boring as hell. Working as designed.'); } },
+      { label: 'Skip — bonds confuse me', meta: 'Honest answer',
+        apply: (s) => { s.future -= 3;
+          return story('You don\'t buy. You also don\'t lose. But somewhere a friend just made 12% risk-free and you\'re still earning 0% in your savings account. Inflation eats it.'); } },
+      { label: 'PANIC SELL old bond at discount', meta: 'Lock in losses',
+        apply: (s) => { if (s.tags.boughtBond || s.tags.boughtDiscountBond) { s.cash += 88000; s.assets -= 100000; s.peace -= 10; s.future -= 14; s.tags.panicSold = true;
+          return story('You sold a 100K bond for 88K because you "needed liquidity." You crystallized a 12K loss for no reason — if you\'d held to maturity you\'d have gotten 100K back plus interest. Classic newbie move.'); } else { s.peace -= 1; return story('You don\'t hold any bonds to sell. You feel oddly relieved.'); } } },
+    ],
+  },
+  {
+    id: 'q3_kitengela_plot', q: 3, core: true,
+    title: 'Plot in Kitengela — 1.2M',
+    setup: 'Your cousin\'s broker friend is selling a 50x100 plot in Kitengela. 1.2M. "Below market," allegedly. WhatsApp pictures only. You\'ve never visited. You\'re Kenyan. Land is the dream.',
+    choices: [
+      { label: 'Buy it — 300K cash + SACCO loan for the rest', meta: 'YOLO real estate',
+        cost: 300000,
+        apply: (s) => { s.assets += 1200000; s.liabilities += 900000; s.peace -= 8; s.future += 4;
+          if (Math.random() < 0.5) { s.assets -= 1200000; s.liabilities -= 200000; s.peace -= 30; s.future -= 25; s.tags.plotScam = true;
+            return story('You visit the plot 9 months later. Agent has been blocking your number for 2 months. There is no road. There is no bypass. There is a goat. The "title deed" coordinates don\'t match the actual location. Sasa hii ni shamba ya nani? Welcome to your first land scam. The SACCO loan is still yours though.'); }
+          else { s.assets += 200000; s.peace += 4; s.tags.plotGood = true;
+            return story('It checked out. Title clean, ownership verified, you visited the actual plot. Two years from now this is worth 1.8M. Lucky and informed.'); } } },
+      { label: 'Visit and verify before buying', meta: 'The smart Kenyan move',
+        cost: 300000,
+        apply: (s) => { if (Math.random() < 0.7) { s.assets += 1200000; s.liabilities += 900000; s.peace += 6; s.future += 4; s.tags.plotGoodDD = true;
+          return story('You went to Kitengela, met the actual owner, did a search at Lands office. Plot exists, title clean. You buy. You sleep well.'); }
+          else { s.peace += 3; return story('You went to verify and it was sketchy. Title doesn\'t match the seller\'s ID. You walked away. The 300K still in your pocket. Due diligence saved you.'); } } },
+      { label: 'Pass — too risky without inspection', meta: 'Stays in MMF',
+        apply: (s) => { s.future += 4; s.peace += 3;
+          return story('You pass. Cousin is salty. Three months later he calls with another "deal." You start to notice a pattern.'); } },
+      { label: 'Counter at 900K, see what happens', meta: 'Test the market',
+        apply: (s) => { s.peace += 1;
+          return story('Broker laughs. Stops responding. Two weeks later he\'s back at 1.1M. You realize this is a negotiation game, not a "below market" deal. You walk.'); } },
+    ],
+  },
+  {
+    id: 'q3_insurance', q: 3, core: true,
+    title: 'Your colleague got hospitalized',
+    setup: 'Brian had a kidney issue. Hospital bill: 580,000. He has no real cover beyond NHIF. The whole office is contributing. You realize: you also have no proper cover. Brian is selling his car.',
+    choices: [
+      { label: 'Comprehensive medical cover — 6,500/mo (60K outpatient + 2M inpatient)', meta: 'Insurance for adults',
+        cost: 6500,
+        apply: (s) => { s.peace += 14; s.future += 14; s.tags.medicalCover = true;
+          return story('Britam, Jubilee, or Old Mutual — you pick one. Peace of mind starts immediately. You also start going to the doctor for things you used to ignore. Outpatient is covered.'); } },
+      { label: 'Inpatient only — 3,500/mo (1M cap)', meta: 'Catastrophic only',
+        cost: 3500,
+        apply: (s) => { s.peace += 7; s.future += 7; s.tags.medicalCoverPartial = true;
+          return story('Covered for hospital scary stuff. Outpatient still cash. Honest middle ground.'); } },
+      { label: 'Family cover (your parents + you) — 12K/mo', meta: 'Protect upstream too',
+        cost: 12000,
+        apply: (s) => { s.peace += 18; s.future += 18; s.tags.familyCover = true; s.tags.medicalCover = true;
+          return story('Family floater covering your parents. The next emergency hospital call won\'t bankrupt you. This doesn\'t just protect health — it protects your investment portfolio from being raided every time someone is sick.'); } },
+      { label: 'Just upgrade NHIF and pray', meta: 'Bare minimum',
+        cost: 700,
+        apply: (s) => { s.peace -= 3; s.future -= 5;
+          return story('NHIF is "free" but if you ever have Brian\'s situation it\'s a 580K hole in your savings. You\'re hoping nothing happens. Hope is not a strategy.'); } },
+      { label: 'Skip — you\'re young and healthy', meta: 'Famous last words',
+        apply: (s) => { s.peace -= 5; s.future -= 14; s.tags.noInsurance = true;
+          return story('You\'re young. You\'re healthy. Until you\'re not. Brian was 27. Six months of "I\'m fine" before his kidney went. You\'re betting your savings against your body.'); } },
+    ],
+  },
+  {
+    id: 'q3_friends_kiosk', q: 3, core: false,
+    title: 'Friend wants to start an M-Pesa kiosk',
+    setup: 'Your boy Kim wants to start an M-Pesa agent kiosk in Roysambu. Needs 100K capital — float, license, kibanda. Asking you to invest 50K for 40% of profits, projected at 12K/month.',
+    choices: [
+      { label: 'Invest the 50K — back your boy', meta: 'Friend + business',
+        cost: 50000,
+        apply: (s) => { if (Math.random() < 0.4) { s.assets += 30000; return story('Six months in, kiosk doing 9K/mo profit. Your cut 3.6K. Less than projected but growing. Friendship intact.'); }
+          else if (Math.random() < 0.7) { s.assets -= 50000; s.peace -= 12; return story('Four months in, Kim\'s float gets robbed. He didn\'t have proper insurance. He says "tutapata namna." You don\'t see the money again. Friendship survives but barely.'); }
+          else { s.assets += 15000; s.peace += 4; return story('Kiosk doing well. You\'re getting 5K/mo. Honest small return. Kim is also paying himself a salary now.'); } } },
+      { label: 'Lend him the 50K at low interest, no equity', meta: 'Friend without partnership',
+        cost: 50000,
+        apply: (s) => { s.assets += 50000; s.tags.friendLoan = true;
+          if (Math.random() < 0.5) { return story('He\'s paying you 5K/month for 12 months. On time so far. Boring beats exciting.'); }
+          else { s.assets -= 25000; return story('He misses month 4. Then 5. Then 6. You ask. He gets defensive. Friendship strained. Old saying: don\'t lend money you can\'t afford to gift.'); } } },
+      { label: 'Pass — friends and money are messy', meta: 'Boundaries',
+        apply: (s) => { s.peace += 4;
+          return story('You decline. Kim cold for a few weeks. Then he gets the kiosk going with another partner. Still friends. You also still have your 50K.'); } },
+    ],
+  },
+
+  // ---------- QUARTER 4 ----------
+  {
+    id: 'q4_forex_signal', q: 4, core: true,
+    title: 'Forex signals group',
+    setup: 'A guy from your gym joined this Telegram forex signals group. Posting screenshots of 200K profits. Says the master trader takes 10% of profits but "you make it back in 2 days." Entry fee: 35K for "lifetime access."',
+    choices: [
+      { label: 'Join — those screenshots are wild', meta: 'FOMO mode',
+        cost: 35000,
+        apply: (s) => { s.peace -= 14; s.future -= 10; s.tags.forexScam = true;
+          return story('You join. Two weeks of "signals" — small wins, then a "high conviction trade" tells you to YOLO 80K on EUR/USD. It liquidates. You go to confront him at the apartment he listed — different tenants. Three other guys from your gym were in the same group. The "screenshots" were Photoshop.'); } },
+      { label: 'Paper-trade his signals first', meta: 'Test before committing',
+        apply: (s) => { s.peace += 3; s.tags.paperTrading = true;
+          return story('You paper-trade 3 weeks. Net result: down 8% on paper. The "winning" screenshots were the only ones he showed. You walk away with your 35K.'); } },
+      { label: 'Skip — sounds too good', meta: 'Healthy skepticism',
+        apply: (s) => { s.peace += 5; s.future += 3;
+          return story('You decline. Six weeks later your friend confides he lost 180K in the group. The "trader" disappeared. You feel terrible for him and quietly grateful for yourself.'); } },
+      { label: 'Borrow money to maximize the opportunity', meta: 'Worst-case Olympics',
+        apply: (s) => { s.liabilities += 200000; s.peace -= 28; s.future -= 35; s.tags.forexLoanScam = true;
+          return story('You take a 200K bank loan and put it all in. Two weeks: gone. You now owe the bank 220K + interest with nothing to show. Paying this off for 18 months. The shame is the worst part.'); } },
+    ],
+  },
+  {
+    id: 'q4_pension', q: 4, core: true,
+    title: 'HR is asking about pension top-up',
+    setup: 'NSSF is now mandatory at 6% of salary. HR is asking if you want to top it up voluntarily, or open a separate Personal Pension Plan (PPP). You\'re in your 20s. Retirement feels imaginary. The math is brutal — start now or struggle later.',
+    choices: [
+      { label: 'Top up NSSF + open a PPP — go hard', meta: 'Future-self mode',
+        apply: (s) => { const c = Math.min(s.cash * 0.15, 15000); s.cash -= c; s.assets += c; s.future += 22; s.peace += 5; s.tags.pensionMax = true;
+          return story('Auto-debit set up for both. The math is ridiculous — at 25 you put away 8K/month, by 60 it\'s 18M conservatively. Compounding doing 90% of the work.'); } },
+      { label: 'Open a PPP only', meta: 'Privately funded',
+        apply: (s) => { const c = Math.min(s.cash * 0.08, 8000); s.cash -= c; s.assets += c; s.future += 14; s.tags.pensionPPP = true;
+          return story('Britam, ICEA, or CIC pension plan. 8K/month auto-debited. You forget about it. In 30 years it\'s 9M+. You\'re welcome, future you.'); } },
+      { label: 'Just the mandatory NSSF', meta: 'Bare minimum',
+        apply: (s) => { s.future += 3;
+          return story('You\'re putting in what the law requires and not a shilling more. NSSF returns decent but contributions too small to retire on. You\'ll figure it out later. Probably.'); } },
+      { label: 'Skip pension, "I\'ll invest in real estate instead"', meta: 'Famous Kenyan delusion',
+        apply: (s) => { s.future -= 10; s.tags.pensionSkip = true;
+          return story('You\'re going to "buy land" instead of pension. Five years from now you have one plot in Joska you can\'t sell. Pension would have been compounding the whole time. The illiquidity of land is a real cost.'); } },
+    ],
+  },
+  {
+    id: 'q4_bonus', q: 4, core: false,
+    title: 'End-of-year bonus — 200K',
+    setup: 'December. Your company just paid out a 200K bonus. The whole office is talking about Christmas plans. Tree is decorated. Temptation is real.',
+    choices: [
+      { label: 'Christmas spree — Naivasha + family + gifts', meta: 'Vibes',
+        cost: 200000,
+        apply: (s) => { s.peace += 12; s.future -= 12;
+          return story('Best Christmas in years. Family well-fed, gifts handed out, Naivasha beautiful. By Jan 5 the 200K is gone. The memory is sweet but Jan was rough.'); } },
+      { label: '140K to investments, 60K vibes', meta: 'Disciplined enjoyment',
+        cost: 200000,
+        apply: (s) => { s.assets += 140000; s.peace += 8; s.future += 16;
+          return story('You move 140K into MMF and bond. The 60K covers Christmas with family without going crazy. Balanced human. Insufferable to friends but they\'re wrong.'); } },
+      { label: 'All 200K to investments', meta: 'Maximum discipline',
+        cost: 200000,
+        apply: (s) => { s.assets += 200000; s.peace += 3; s.future += 22; s.tags.bonusAllInvest = true;
+          return story('Auto-debit the entire bonus. December normal. Friends say you\'re stingy. Portfolio just jumped 200K. Future-you sends a thank-you note.'); } },
+      { label: 'Pay off existing loans', meta: 'Boring but smart',
+        cost: 200000,
+        apply: (s) => { const paid = Math.min(s.liabilities, 200000); s.liabilities -= paid; s.cash += (200000 - paid); s.peace += 14; s.future += 10;
+          return story('You hammer down debt. The bank loan is gone. Relief is physical. Monthly cashflow just went up. Next year starts cleaner.'); } },
+    ],
+  },
+  {
+    id: 'q4_payyourself', q: 4, core: false,
+    title: 'Year-end financial audit',
+    setup: 'You\'re reviewing the year. Savings happened only when you remembered. You want to systematize it. "Pay yourself first" says: auto-debit savings BEFORE you see the money.',
+    choices: [
+      { label: '30% to savings/investments, on payday', meta: 'Aggressive',
+        apply: (s) => { s.future += 18; s.peace += 5; s.tags.payYourselfFirst = true;
+          return story('First-of-month auto-debit: 30% straight to MMF, SACCO, pension. Spending account is now 70% and you adjust. Within 3 months it\'s normal. Within 12 months you\'ve built proper wealth.'); } },
+      { label: '15% to savings, automated', meta: 'Sustainable',
+        apply: (s) => { s.future += 12; s.peace += 4; s.tags.payYourselfFirst = true;
+          return story('You set 15% to auto-debit. Easy. You don\'t feel it. In 24 months you have 6 months of expenses saved AND growing investments.'); } },
+      { label: 'Nothing automated — "I\'ll save what\'s left"', meta: 'How we got here',
+        apply: (s) => { s.future -= 6;
+          return story('Without automation, savings happens occasionally. By year-end you\'ve saved 1/4 of what you intended. The lesson keeps coming for the people who keep showing up.'); } },
+    ],
+  },
+];
+
+// ============================================================
+// SURPRISE EVENTS — fire between scenarios. Cash drains.
+// ============================================================
+const ADULT_SURPRISES = [
+  { id: 'phone_drop', title: 'Your phone screen just cracked',
+    setup: 'Boda hit a pothole. Spider web on the screen.',
+    choices: [
+      { label: 'Original screen — 18,000', cost: 18000, apply: (s) => { s.peace += 2; return story('Looks new. Two-year warranty. You\'ll forget it ever happened.'); } },
+      { label: 'Quality OEM — 8,000', cost: 8000, apply: (s) => { return story('95% as good. Three-month warranty. Honest middle path.'); } },
+      { label: 'Cheap copy from Luthuli — 3,500', cost: 3500, apply: (s) => { s.peace -= 4; return story('It cracks again in 6 weeks. You go back, same shop, different price. Lesson learned.'); } },
+      { label: 'Live with it', apply: (s) => { s.peace -= 6; return story('Three weeks of ghost-touch chaos. You\'re calling people by accident. Eventually fix it anyway. You suffered for nothing.'); } },
+    ],
+  },
+  { id: 'car_breakdown', title: 'Your car needs urgent repair',
+    setup: 'Engine sounds wrong. Mechanic says 35K to fix it properly.',
+    choices: [
+      { label: 'Fix it properly — 35K', cost: 35000, apply: (s) => { s.peace += 3; return story('Car runs smooth again. The relief of a quiet engine is real.'); } },
+      { label: 'Patch it cheap — 12K', cost: 12000, apply: (s) => { s.peace -= 4; return story('Lasts 6 weeks. Then breaks again, worse. You pay 50K total fixing the same thing twice.'); } },
+      { label: 'Park it, use Bolt for now', apply: (s) => { s.cash -= Math.min(s.cash, 8000); s.peace -= 6; return story('Bolt costs add up fast. The car sits. You\'re paying insurance on something you don\'t use.'); } },
+    ],
+  },
+  { id: 'landlord_hike', title: 'Landlord hiked rent 20%',
+    setup: 'Notice on your door. New rent starts next month. No discussion.',
+    choices: [
+      { label: 'Pay it', apply: (s) => { s.cash -= Math.min(s.cash, 8000); s.peace -= 4; return story('You absorb the hike. Lifestyle costs just went up permanently. Welcome to renting in Nairobi.'); } },
+      { label: 'Negotiate down', apply: (s) => { s.cash -= Math.min(s.cash, 4000); s.peace += 2; return story('You push back, point out the broken sink. He agrees to 10% instead of 20%. Small win.'); } },
+      { label: 'Move out next month', apply: (s) => { s.cash -= Math.min(s.cash, 25000); s.peace -= 6; return story('Moving costs hit hard — deposit, transport, broker. The new place is fine but you lost a month settling in.'); } },
+    ],
+  },
+  { id: 'sibling_emergency', title: 'Your sister calls — emergency',
+    setup: 'Her landlord is locking her out tomorrow. She needs 22K rent. She\'ll pay back.',
+    choices: [
+      { label: 'Send the full 22K', cost: 22000, apply: (s) => { s.peace += 4; s.future -= 2; return story('You send it. She sends a long thank-you message. Three months later, no mention of repayment. You don\'t bring it up. This is just how it goes.'); } },
+      { label: 'Send 10K, "this is what I have"', cost: 10000, apply: (s) => { s.peace += 1; return story('You send what you can. She finds the rest from somewhere. Boundary held without drama.'); } },
+      { label: 'Decline — you\'re also stretched', apply: (s) => { s.peace -= 8; return story('She doesn\'t respond for two weeks. The next family group call is awkward. You preserved your money at the cost of warmth.'); } },
+    ],
+  },
+  { id: 'tax_surprise', title: 'KRA letter — you owe back tax',
+    setup: 'You misfiled your returns. KRA says you owe 28K plus penalties.',
+    choices: [
+      { label: 'Pay it now, clear it', cost: 28000, apply: (s) => { s.peace += 4; return story('Painful but clean. You set up a tax tracker on your phone. Won\'t happen again.'); } },
+      { label: 'Get a tax consultant to negotiate — 15K', cost: 15000, apply: (s) => { s.cash -= Math.min(s.cash, 13000); s.peace += 2; return story('Consultant negotiates penalties down. You pay 13K instead of 28K. The 15K fee was worth it.'); } },
+      { label: 'Ignore it, hope it goes away', apply: (s) => { s.liabilities += 45000; s.peace -= 8; return story('Six months later KRA freezes your account. The penalty is now 45K. You\'re explaining yourself to a tax officer. Lesson absorbed.'); } },
+    ],
+  },
+];
+
+
+// ============================================================
+// UNIVERSITY STUDENT SCENARIOS
+// ============================================================
+const UNI_SCENARIOS = [
+  // Q1 = Semester 1 first weeks
+  { id: 'q1_helb_drop', q: 1, core: true,
+    title: 'HELB just hit your account',
+    setup: 'The boom landed. 12,000. Your group chat is celebrating like it\'s a salary. School fees were already covered. This is rent + food + survival money for the semester.',
+    choices: [
+      { label: 'Budget it across the semester (1.5K/week)', meta: 'Boring but mathematical',
+        apply: (s) => { s.future += 12; s.peace += 4; s.tags.budgetedHelb = true;
+          return story('You write down a weekly limit. By end of semester you actually have money left. Friends ask how you\'re still buzzing in week 12. You don\'t tell them.'); } },
+      { label: 'Buy a laptop you\'ve been wanting — 8K deposit, rest installments', meta: 'Asset or trap?',
+        cost: 8000,
+        apply: (s) => { s.liabilities += 22000; s.peace += 6; s.future -= 6; s.tags.unipayConsumer = true;
+          return story('You finally have your own laptop. Productive for school + side hustles. The 22K balance follows you for 6 months. Worth it if you actually use it for hustle. Tragic if it just plays Netflix.'); } },
+      { label: 'Treat the squad — Naivasha trip', meta: 'Comrade vibes',
+        cost: 7000,
+        apply: (s) => { s.peace += 10; s.future -= 14;
+          return story('Trip was fire. Everyone says you\'re "the guy." Three weeks later you\'re asking the same friends for chai money. Comrades remember the trip but not the IOU.'); } },
+      { label: 'Open MMF, throw 5K in', meta: 'Future-self move',
+        cost: 5000,
+        apply: (s) => { s.assets += 5000; s.future += 14; s.peace += 3; s.tags.startedMMF = true;
+          return story('Etica or Sanlam. As a student you can open with as little as 100 bob. The 10% interest is real. You\'re ahead of 95% of your classmates already.'); } },
+      { label: 'Blow it on weekend 1 — clubs, link-ups, vibes', meta: 'YOLO mode',
+        cost: 8000,
+        apply: (s) => { s.peace += 8; s.future -= 16; s.tags.helbBlown = true;
+          return story('Weekend was wild. Stories for days. By Wednesday you\'re asking who has a Fuliza. Week 4 you\'re eating bread and Blueband for "spiritual reasons." HELB is gone and it\'s not even mid-sem.'); } },
+    ],
+  },
+  { id: 'q1_phone', q: 1, core: true,
+    title: 'Your phone screen just cracked',
+    setup: 'Phone fell during a class break. Cracked screen. Still works but ghost-touch. You need it for everything — Google Classroom, M-Pesa, group chats.',
+    choices: [
+      { label: 'Original screen — 12K', cost: 12000, apply: (s) => { s.peace += 3; return story('Like new. Two-year warranty. Big chunk of your money but the phone will outlast campus.'); } },
+      { label: 'Quality OEM — 5K', cost: 5000, apply: (s) => { s.peace += 1; return story('Decent. 95% as good. Three-month warranty. Reasonable middle path.'); } },
+      { label: 'Cheap copy at the campus shop — 2K', cost: 2000, apply: (s) => { s.peace -= 4; return story('Lasted 5 weeks. Cracked again under normal use. You go back, same shop, "boss tu engineer hii." You learn something.'); } },
+      { label: 'Live with it for the semester', apply: (s) => { s.peace -= 8; return story('Two months in, the ghost-touch is sending random messages and DM-replying to a girl with gibberish. The shame finally moves you to fix it.'); } },
+    ],
+  },
+  { id: 'q1_groupwork', q: 1, core: false,
+    title: 'Group assignment, you\'re paying for everything',
+    setup: 'Group of 5 for Marketing Strategy. Printing, internet, soft drinks during meetings. The other four "will refund." You know they won\'t. The presentation needs to happen.',
+    choices: [
+      { label: 'Pay everything (3K), get the grade', meta: 'Gets the work done',
+        cost: 3000,
+        apply: (s) => { s.peace += 4; s.future -= 1;
+          return story('You float the costs. Project gets an A. Three of them never refund. One does. You add this to your "lessons" file. You also got the A you needed.'); } },
+      { label: 'Set strict ground rules upfront', meta: 'Awkward but fair',
+        apply: (s) => { s.cash -= Math.min(s.cash, 800); s.peace += 6;
+          return story('You call a quick meeting: "We each Mpesa 600 to the printing kitty before we start." Two protest, three agree. The protesters end up paying. Project ships, you\'re only out 800.'); } },
+      { label: 'Refuse — "I\'m not the budget"', meta: 'Boundary',
+        apply: (s) => { s.peace -= 5;
+          return story('Group splits, finds another way. The vibe with two of them is awkward for the rest of the sem. You held your line. Cost: social capital.'); } },
+    ],
+  },
+  { id: 'q1_chama_signup', q: 1, core: true,
+    title: 'Your hostel friends want to start a chama',
+    setup: 'Six of you. 1,500/month each. Rotating payout means once every 6 months one person gets 9K. They want you in.',
+    choices: [
+      { label: 'Join — small money but builds discipline', meta: 'Forced savings',
+        apply: (s) => { s.cash -= Math.min(s.cash, 1500); s.future += 6; s.peace += 3; s.tags.chama = true;
+          return story('You\'re #4 in the rotation. The accountability is real — even broke weeks, you find the 1.5K because you\'ll be embarrassed otherwise. By month 4 you get 9K when you needed it.'); } },
+      { label: 'Open a personal MMF instead, save 2K/mo', meta: 'Solo discipline',
+        apply: (s) => { s.cash -= Math.min(s.cash, 2000); s.assets += 2000; s.future += 8; s.tags.startedMMF = true;
+          return story('Just you and the MMF app. No one to keep you accountable. Some months you save, some you don\'t. The 10% interest is real but discipline is the limiting factor.'); } },
+      { label: 'Pass — too tight already', meta: 'Honest',
+        apply: (s) => { s.peace += 1;
+          return story('You decline. Friends respect it. You also don\'t build any savings infrastructure. End of semester: same broke as start.'); } },
+      { label: 'Counter — propose a smaller 800/mo chama', meta: 'Negotiate the structure',
+        apply: (s) => { s.cash -= Math.min(s.cash, 800); s.future += 4; s.peace += 4; s.tags.chama = true;
+          return story('Two people agree, three don\'t. You start a smaller chama with the two. It\'s tiny but it works. You learn that systems matter more than amounts.'); } },
+    ],
+  },
+  // Q2 = Semester 1 mid
+  { id: 'q2_link_up', q: 2, core: true,
+    title: 'The friend who always wants to "link up"',
+    setup: 'It\'s Brian. Always Brian. "Boss link tu, naomba 500 ya chai." Then it\'s 800 next time. Then 1.2K. He never refunds. He\'s your boy from form 1 though.',
+    choices: [
+      { label: 'Send 500 like always', cost: 500, apply: (s) => { s.peace += 1; s.future -= 2; s.tags.brianTax = true; return story('You send it. He says "asante boss, nakurudishia." He doesn\'t. The 500 quietly becomes a monthly subscription you didn\'t sign up for.'); } },
+      { label: 'Be honest — "tumemaliza, nimekuwa nasaidia tu"', meta: 'Boundary moment',
+        apply: (s) => { s.peace += 4; return story('He goes quiet for a week. Eventually comes back, doesn\'t ask for chai. Friendship adjusts. Both of you are fine. You wonder why you didn\'t do this earlier.'); } },
+      { label: 'Lend with a clear deadline', cost: 500, apply: (s) => { s.peace += 2; if (Math.random() < 0.3) { s.cash += 500; return story('Surprise: he actually paid back this time. The deadline did something. You wonder if you\'ve been enabling laziness for years.'); } else { s.future -= 2; return story('Deadline passes. He doesn\'t mention it. You don\'t either. Same as always.'); } } },
+      { label: 'Stop replying to "boss"', meta: 'Cold but effective', apply: (s) => { s.peace -= 4; s.future += 2; return story('You leave him on seen. He sends two more "boss?" messages, then stops. Friendship cools. You saved money. You also lost a friend, sort of.'); } },
+    ],
+  },
+  { id: 'q2_side_hustle', q: 2, core: true,
+    title: 'You can start a side hustle',
+    setup: 'You can start something small: graphic design (you have the skill), buying snacks wholesale and reselling at the hostel, or content creation. Each needs different capital and effort.',
+    choices: [
+      { label: 'Graphic design freelancing — 2K for portfolio site', meta: 'Skill-based',
+        cost: 2000,
+        apply: (s) => { s.future += 12; s.peace += 5; s.tags.hustleDesign = true;
+          if (Math.random() < 0.6) { s.cash += 8000; return story('You build the portfolio. First gig in 3 weeks — 4K. Then another at 6K. By end of semester you\'re making 8K extra/month and your skills are sharper than your classmates\'.'); }
+          else { return story('Portfolio looks great. No clients yet. You\'re learning the patience side of hustle. Some hustles take 6+ months to start paying.'); } } },
+      { label: 'Snack reselling — 3K stock', meta: 'Hands-on, fast cash',
+        cost: 3000,
+        apply: (s) => { s.future += 6; s.tags.hustleSnacks = true;
+          if (Math.random() < 0.7) { s.cash += 4500; return story('You\'re selling crisps, juice, and instant coffee in the hostel. 30% margin. By end of semester you\'ve made 4.5K profit and you\'re known as "the snack guy."'); }
+          else { s.cash -= 1500; return story('Stock goes bad before selling. The hostel cafeteria undercuts you. You learn that location and timing matter more than the idea.'); } } },
+      { label: 'Content creation — invest in mic + ring light, 6K', meta: 'Long shot, big upside',
+        cost: 6000,
+        apply: (s) => { s.future += 4; s.tags.hustleContent = true;
+          if (Math.random() < 0.2) { s.cash += 12000; return story('Your TikTok hit 30K views in week 3. By month 3 a brand DM\'d you. 12K for one promotional video. You\'re not "famous" but you\'re earning. Most don\'t make it this fast.'); }
+          else { return story('Three months in, your followers are family. You learn that content creation is a long game. Equipment is real. Audience takes years.'); } } },
+      { label: 'No hustle — focus only on studies', meta: 'Single focus',
+        apply: (s) => { s.peace += 4; s.future -= 4;
+          return story('Grades are solid. Graduation isn\'t accelerated by a side hustle. But you also enter the job market with no work experience and no extra cash. Trade-offs.'); } },
+    ],
+  },
+  { id: 'q2_party', q: 2, core: false,
+    title: 'Inter-faculty party, your faculty is hosting',
+    setup: 'Your committee is asking for a 2K contribution — drinks, sound system, decor. You\'re also expected to attend. The party is a whole vibe.',
+    choices: [
+      { label: 'Pay full 2K + go all in', cost: 2000, apply: (s) => { s.peace += 6; s.future -= 2; return story('Best party of the semester. Worth it for the memories and the link-ups. 2K well spent.'); } },
+      { label: 'Pay 1K, attend', cost: 1000, apply: (s) => { s.peace += 3; return story('Honest middle. Committee is fine with it. You attend, vibe, leave at 1am. No regrets.'); } },
+      { label: 'Skip both', apply: (s) => { s.peace -= 4; s.future += 1; return story('You stay in. Friends post photos. You feel left out for 2 days. The 2K stays in your account though.'); } },
+    ],
+  },
+  // Q3 = Semester 2 start
+  { id: 'q3_attachment', q: 3, core: true,
+    title: 'Internship/attachment offer',
+    setup: 'You got accepted for a 3-month internship. It pays 8K/month. But it\'s 2 hours commute round trip and they expect "smart casual" — you don\'t have the wardrobe. Estimated kit: 6K (shoes + 2 trousers + 2 shirts).',
+    choices: [
+      { label: 'Take it, invest in the wardrobe', meta: 'Long-term play',
+        cost: 6000,
+        apply: (s) => { s.cash += 24000; s.future += 18; s.peace += 6; s.tags.tookInternship = true;
+          return story('You commute, you suit up, you grind. 3 months later you have 24K from the stipend AND a real CV item. The wardrobe lasts the whole undergrad. The connections become your first job.'); } },
+      { label: 'Take it, wear what you have', meta: 'Make do',
+        apply: (s) => { s.cash += 24000; s.future += 12; s.peace -= 3;
+          return story('You show up in your best. Boss doesn\'t say anything but you notice you\'re the only one in jeans. By week 4 you save up and buy one decent outfit. Stipend lands. Lesson: presentation matters even at intern level.'); } },
+      { label: 'Decline — too much hassle', meta: 'Short-term thinking',
+        apply: (s) => { s.peace += 4; s.future -= 12;
+          return story('You decline. By 3rd year your CV has zero work experience. Your friends who hustled in 2nd year have 2 references and project portfolios. Job hunting after graduation is brutal.'); } },
+      { label: 'Negotiate remote work', meta: 'Sneaky play',
+        apply: (s) => { if (Math.random() < 0.3) { s.cash += 24000; s.future += 14; s.peace += 4; return story('They agree to 50% remote. You skip half the commute and still get the stipend. You\'re also building a track record of asking for what you need. Useful skill.'); } else { s.peace -= 2; return story('They say no. You either take it as offered or pass. You take it.'); s.cash += 24000; s.future += 12; } } },
+    ],
+  },
+  { id: 'q3_emergency', q: 3, core: true,
+    title: 'Mum is sick, family asking for help',
+    setup: 'Phone call: your mum has a complication, hospital bill 18K so far. Your siblings are working but stretched. Family expects you to chip in even though you\'re a student.',
+    choices: [
+      { label: 'Send 8K from your savings', cost: 8000, apply: (s) => { s.peace += 6; s.future -= 6; return story('You send what you can. Mum gets discharged. Your savings took a hit but the relief is real. You\'re also now "the responsible one" — a label that has costs.'); } },
+      { label: 'Send 2K, explain you\'re a student', cost: 2000, apply: (s) => { s.peace -= 1; return story('You send a small contribution. Aunts grumble in the family chat. Siblings cover the rest. Your savings are intact. The grumbling fades in 2 weeks.'); } },
+      { label: 'Take a HELB student loan top-up', meta: 'New debt for an emergency',
+        apply: (s) => { s.cash += 8000; s.cash -= Math.min(s.cash, 8000); s.liabilities += 9000; s.peace += 4; s.future -= 8; return story('You get an emergency top-up. Send 8K. The 9K (with interest) follows you to graduation. Mum recovered. Your starting salary will start with debt service.'); } },
+      { label: 'Crowdfund among your friends', apply: (s) => { s.cash -= Math.min(s.cash, 1500); s.peace += 3; return story('You explain the situation in your hostel WhatsApp. Friends contribute 5K total. You add 1.5K. You learn that asking for help is a skill — and your community is real.'); } },
+    ],
+  },
+  // Q4 = Semester 2 end
+  { id: 'q4_graduation_party', q: 4, core: true,
+    title: 'Graduation party planning',
+    setup: 'Class committee is planning the graduation bash. 5K per person — venue, photographer, drinks, dinner. It\'s "once in a lifetime."',
+    choices: [
+      { label: 'Pay full 5K — it IS once in a lifetime', cost: 5000, apply: (s) => { s.peace += 10; s.future -= 4; return story('Photos are gorgeous. The memories really are forever. The 5K hurts but you don\'t regret it.'); } },
+      { label: 'Skip the formal bash, do a smaller meet', cost: 1500, apply: (s) => { s.peace += 4; s.future += 2; return story('You and 6 friends do dinner at Java instead. Different vibe. Same memories made. Half the cost.'); } },
+      { label: 'Skip everything', apply: (s) => { s.peace -= 6; return story('You don\'t go. Photos pop up online for weeks. You\'re not in any. Saved 5K. Lost something else.'); } },
+    ],
+  },
+  { id: 'q4_first_job', q: 4, core: true,
+    title: 'First job offer — 35K starting',
+    setup: 'A small fintech offered you 35K/month, starting next month. Your dream company offered nothing yet. Your friend says "wait for better" — but you have HELB to start repaying.',
+    choices: [
+      { label: 'Take it, start earning', meta: 'Pragmatic',
+        apply: (s) => { s.cash += 35000; s.future += 14; s.peace += 8; s.tags.tookFirstOffer = true;
+          return story('You start in 3 weeks. The work isn\'t exciting but it\'s real money, real CV, real HELB repayment ability. Six months in you have leverage to negotiate elsewhere.'); } },
+      { label: 'Wait for the dream company', meta: 'Optimistic',
+        apply: (s) => { s.peace -= 6; s.future -= 8; s.tags.waitedForDream = true;
+          if (Math.random() < 0.3) { s.cash += 60000; s.future += 16; return story('Three months later, dream company calls. 60K starting. Patience paid off this time. Doesn\'t always.'); }
+          else { return story('Six months pass. Dream company never calls. Other fintechs you turned down moved on. You\'re still job-hunting, savings depleted, HELB defaults building up.'); } } },
+      { label: 'Negotiate — counter at 45K', meta: 'Bold play',
+        apply: (s) => { if (Math.random() < 0.4) { s.cash += 42000; s.future += 16; s.peace += 6; return story('They counter at 42K. You take it. The 7K extra/month adds up to 84K over the first year. Asking has a price tag.'); } else { s.peace -= 2; s.cash += 35000; s.future += 12; return story('They say "we can\'t flex." You take the 35K. No harm done — they didn\'t rescind. You learned that asking is free.'); } } },
+      { label: 'Counter-pitch a freelance arrangement', meta: 'Modern flex',
+        apply: (s) => { if (Math.random() < 0.3) { s.cash += 50000; s.future += 18; s.peace += 8; return story('They agree to a 6-month contract at 50K — no benefits but more cash. You build skills and a track record. After 6 months you negotiate a permanent role at 60K.'); } else { s.peace -= 3; s.cash += 35000; s.future += 12; return story('They prefer the standard hire. You take the 35K. No harm done.'); } } },
+    ],
+  },
+  { id: 'q4_savings_plan', q: 4, core: true,
+    title: 'Pre-graduation financial plan',
+    setup: 'You\'ll start working soon. The friends who made plans now ("first 3 months of salary go to X") almost always do better than friends who say "I\'ll figure it out when the money comes."',
+    choices: [
+      { label: 'Plan: 30% to MMF/SACCO from day 1, automated', meta: 'Future-self mode',
+        apply: (s) => { s.future += 20; s.peace += 6; s.tags.payYourselfFirst = true; s.tags.startedMMF = true;
+          return story('You\'ve already opened the accounts. Auto-debit will trigger on first payday. By year-end of working you\'ll have 100K+ saved. Most of your peers will have 0.'); } },
+      { label: 'Plan: pay off HELB aggressively first', meta: 'Debt-free mindset',
+        apply: (s) => { s.future += 14; s.peace += 4;
+          return story('You commit to clearing HELB in 18 months instead of the standard 5 years. Aggressive but possible. Once it\'s gone, the cashflow is yours.'); } },
+      { label: 'Plan: lifestyle upgrade — finally treat yourself', meta: 'Deferred YOLO',
+        apply: (s) => { s.peace += 8; s.future -= 14; s.tags.lifestyleCreep = true;
+          return story('You\'ve been broke for 4 years. The first salary is going to a nice apartment, new clothes, weekend trips. Fair. Also the way that 90% of new graduates end up still broke at 30.'); } },
+      { label: 'No plan — figure it out when the money comes', meta: 'Default mode',
+        apply: (s) => { s.future -= 8;
+          return story('Most people. Result is also most people\'s result: lifestyle expands, savings don\'t, year 2 looks like year 1.'); } },
+    ],
+  },
+];
+
+const UNI_SURPRISES = [
+  { id: 'matatu_strike', title: 'Matatu strike — you\'re stuck',
+    setup: 'No matatus on your route for 3 days. Boda is 2x more expensive.',
+    choices: [
+      { label: 'Boda every day — 1.5K', cost: 1500, apply: (s) => { return story('You make it to class. The 1.5K hurts on a HELB budget but you didn\'t miss anything important.'); } },
+      { label: 'Walk it — 90 min each way', apply: (s) => { s.peace -= 4; return story('You walk. You\'re tired by 10am. Your shoes are wrecked by Friday. Saved 1.5K. Spent something else.'); } },
+      { label: 'Skip class for the 3 days', apply: (s) => { s.future -= 4; s.peace += 2; return story('You miss two CATs. Catching up takes weeks. The 1.5K you saved cost you grade points.'); } },
+    ],
+  },
+  { id: 'broke_friend', title: 'Friend has zero food, asks for help',
+    setup: 'Your hostel neighbor is genuinely broke. No food. Asks for 200 just to eat tonight.',
+    choices: [
+      { label: 'Send 500 — solidarity', cost: 500, apply: (s) => { s.peace += 4; return story('He survives the week. Two months later he gets a side hustle going and pays you back without you asking. Some people are worth backing.'); } },
+      { label: 'Send 200 — just tonight', cost: 200, apply: (s) => { s.peace += 2; return story('Helps for tonight. He figures the rest out. Small kindness, low cost.'); } },
+      { label: 'Cook extra and feed him', apply: (s) => { s.cash -= Math.min(s.cash, 100); s.peace += 5; return story('You make extra ugali and sukuma. Costs you nothing extra. He\'s deeply grateful. Sometimes the answer is non-monetary.'); } },
+      { label: 'Decline — boundaries', apply: (s) => { s.peace -= 3; return story('You say no. He finds someone else. Friendship cools. Both of you survive.'); } },
+    ],
+  },
+  { id: 'lost_id', title: 'You lost your student ID',
+    setup: 'No idea where. Replacement at the registrar: 1,500 + 2 weeks.',
+    choices: [
+      { label: 'Pay and replace', cost: 1500, apply: (s) => { s.peace += 2; return story('Painful but done. New ID in 2 weeks.'); } },
+      { label: 'Beg the librarian to let you in without it', apply: (s) => { s.peace -= 3; return story('Works for 3 days. On day 4 a different librarian is on duty and refuses. You finally pay the 1.5K.'); s.cash -= Math.min(s.cash, 1500); } },
+    ],
+  },
+  { id: 'bday_squad', title: 'Your friend\'s birthday — squad chipping in',
+    setup: 'Squad of 6, chipping 1K each for cake + small gift + dinner. He\'s your boy.',
+    choices: [
+      { label: 'Pay 1K, go all in', cost: 1000, apply: (s) => { s.peace += 4; return story('Good night out. Memories. Worth it.'); } },
+      { label: 'Pay 500, attend', cost: 500, apply: (s) => { s.peace += 2; return story('Squad doesn\'t mind. You attend, vibe, contribute what you can.'); } },
+      { label: 'Skip', apply: (s) => { s.peace -= 5; return story('You weren\'t there for his birthday. He notices. You feel bad about it for a week.'); } },
+    ],
+  },
+];
+
+// ============================================================
+// TEEN SCENARIOS (13-17)
+// ============================================================
+const TEEN_SCENARIOS = [
+  { id: 't1_first_money', q: 1, core: true,
+    title: 'You got 2K for your birthday',
+    setup: 'Shosho gave you 2K cash for your birthday. It\'s yours, no rules. Your phone wallpaper is the AirPods you\'ve been wanting (4K). The school canteen has been calling your name. You also kinda want to start saving.',
+    choices: [
+      { label: 'Save it all — boring but mature', meta: 'Future-you nods',
+        apply: (s) => { s.assets += 2000; s.future += 14; s.peace += 4; s.tags.startedSaving = true;
+          return story('You put it in your locker safe (or M-Pesa Lock account if your parents let you). Friends say you\'re acting like a grandpa. By December you\'ve added more and you have 8K saved. The AirPods are a year away but actually possible.'); } },
+      { label: 'Spend it on canteen + sodas this week', meta: 'Vibe',
+        cost: 2000,
+        apply: (s) => { s.peace += 8; s.future -= 8; s.tags.canteenBlown = true;
+          return story('Best week ever. You\'re the canteen king. Bought sodas for friends. Five days later it\'s all gone. Two friends "forgot" to pay you back. Welcome to your first lesson in lending.'); } },
+      { label: 'Save half, spend half', meta: 'Balance',
+        cost: 1000,
+        apply: (s) => { s.assets += 1000; s.future += 6; s.peace += 5;
+          return story('You save 1K, spend 1K on snacks and one small thing you wanted. Both wins. This pattern, repeated, is how adults build wealth. You\'re ahead of most adults already.'); } },
+      { label: 'Lend 1K to a friend who promised to repay', meta: 'Friend test',
+        cost: 1000,
+        apply: (s) => { s.peace += 3;
+          if (Math.random() < 0.4) { s.cash += 1000; s.peace += 3; return story('Two weeks later he actually repays. Surprised? You should be. You learn that some friends are good for it. Most aren\'t.'); }
+          else { s.future -= 6; return story('He doesn\'t repay. You ask once. He says "next week." It\'s never next week. Eventually you stop asking. You learn what "lending to a friend" actually means.'); } } },
+    ],
+  },
+  { id: 't1_phone_pressure', q: 1, core: true,
+    title: 'Everyone has the new iPhone',
+    setup: 'Your phone is fine — works, takes calls, has WhatsApp. But everyone in your class has the latest. You\'ve been hinting to your parents but they said "your phone works." You have 5K saved. New iPhone is 80K (full price) or 35K (used, scratched).',
+    choices: [
+      { label: 'Be patient — phone works, save the money', meta: 'Long game',
+        apply: (s) => { s.assets += 5000; s.peace -= 4; s.future += 14; s.tags.phoneRestraint = true;
+          return story('You feel embarrassed for two weeks. Then a girl in your class loses her iPhone and the panic looks brutal. You realize: the iPhone is also a daily anxiety. Your old phone is freedom. By year-end you have 12K saved.'); } },
+      { label: 'Save up for the used one — keep grinding', meta: 'Earned reward',
+        apply: (s) => { s.future += 8; s.peace += 4; s.tags.phoneSaving = true;
+          return story('You start saving every shilling. Holiday job, helping at uncle\'s shop. By the time you can afford the used iPhone, you don\'t even want it as much. The new model is out. You realize you were chasing.'); } },
+      { label: 'Beg parents until they cave', meta: 'Emotional play',
+        apply: (s) => { s.peace += 6; s.future -= 8; s.tags.parentBeg = true;
+          if (Math.random() < 0.4) { return story('They eventually agree. You get the iPhone. You\'re the talk of class for 3 weeks. Then the new model drops. The cycle continues.'); }
+          else { return story('They don\'t budge. They\'re also kinda annoyed. You ruined dinner conversations for 2 weeks. No phone, plus mum is moody.'); } } },
+      { label: 'Buy the used one with savings + parent loan', meta: 'Debt at 16',
+        cost: 5000,
+        apply: (s) => { s.liabilities += 30000; s.peace += 4; s.future -= 12; s.tags.teenDebt = true;
+          return story('You\'re now in debt to your parents for 30K. They\'ll deduct from your pocket money. You\'ll feel it for the next year. The phone is fire though.'); } },
+    ],
+  },
+  { id: 't1_canteen', q: 1, core: false,
+    title: 'Canteen daily temptations',
+    setup: 'Every break, the canteen calls. Mandazi 30, soda 80, samosa 50. If you spend 100/day, that\'s 500/week, 2000/month. But the cool kids do it.',
+    choices: [
+      { label: 'Pack snacks from home, spend 0', meta: 'Boring discipline',
+        apply: (s) => { s.peace -= 2; s.future += 8; s.tags.packedSnacks = true;
+          return story('You pack peanuts, fruit, biscuits from home. Friends mock you for a week. Then they notice you have money for things they don\'t. By month 3 two of them are also packing snacks.'); } },
+      { label: 'Limit to 30/day, just one mandazi', meta: 'Honest middle',
+        apply: (s) => { s.cash -= Math.min(s.cash, 600); s.peace += 2;
+          return story('You set a daily limit. Some days you don\'t even spend the 30. By term-end you\'ve saved 1.5K just from this discipline. Small wins compound.'); } },
+      { label: 'Vibe with the cool kids — 100/day', meta: 'Social cost',
+        apply: (s) => { s.cash -= Math.min(s.cash, 2000); s.peace += 4; s.future -= 12;
+          return story('You\'re in the canteen squad. Friendships made over samosas. Three weeks of pocket money: gone. Mum asks why you keep needing more. You don\'t have a good answer.'); } },
+    ],
+  },
+  { id: 't1_first_business', q: 1, core: true,
+    title: 'You can start a small school hustle',
+    setup: 'You\'ve noticed: classmates love sweets. School canteen charges 5/sweet. You can buy 100 sweets at the supermarket for 200 (2/sweet). Triple your money. But you\'d need to hide them from teachers, manage credit, and not eat your inventory.',
+    choices: [
+      { label: 'Start the sweet hustle', meta: 'Mini-entrepreneurship',
+        cost: 200,
+        apply: (s) => { s.tags.miniHustle = true;
+          if (Math.random() < 0.6) { s.cash += 350; s.future += 12; s.peace += 5; return story('You sell out in 3 days. 350 profit. You restock. By end of term you\'ve made 2.5K profit AND learned about margins, credit (some friends want to "pay tomorrow"), and inventory. This experience is worth more than the money.'); }
+          else { s.peace -= 3; return story('Teacher catches you. Confiscates the sweets. You lose the 200. You learn about risk, regulation, and the limits of small business. Painful but real.'); } } },
+      { label: 'Sell homework help instead — 50 per assignment', meta: 'Service-based',
+        apply: (s) => { s.tags.miniHustle = true;
+          if (Math.random() < 0.7) { s.cash += 800; s.future += 10; return story('You charge 50 per maths question, 100 per English essay help. By end of term: 800. Plus your own grades improved from teaching others. Wholesome wins.'); }
+          else { return story('Two clients. Both ghost you. You learn that customers are harder to keep than to find. Real business lesson.'); } } },
+      { label: 'Skip — not worth the risk', meta: 'Conservative',
+        apply: (s) => { s.peace += 2;
+          return story('You stay out of it. Friend Martin starts the sweet hustle and clears 4K in a term. You missed it. But you also didn\'t risk it. Both are valid.'); } },
+    ],
+  },
+  { id: 't2_fees_pressure', q: 2, core: true,
+    title: 'School trip — 8K',
+    setup: 'Class trip to Naivasha, 8K. Most of your friends are going. Your parents say "we\'ll see" — which means probably no, definitely not without effort. You have 3K saved.',
+    choices: [
+      { label: 'Use savings + ask parents nicely', meta: 'Honest ask',
+        apply: (s) => { if (Math.random() < 0.5) { s.cash -= Math.min(s.cash, 3000); s.peace += 6; return story('Parents agree to top up the 5K. You go on the trip. You realize: your savings made this possible. Without them, you\'d have been left out.'); } else { s.peace -= 4; return story('Parents say no. You stay home. Friends post photos for a week. You feel it. But you also don\'t have any debt.'); } } },
+      { label: 'Skip the trip — 8K is too much', meta: 'Mature acceptance',
+        apply: (s) => { s.peace -= 6; s.future += 6;
+          return story('You decide it\'s not worth the financial pressure. You stay home that weekend. Friends come back full of stories. The FOMO is real but so is the discipline.'); } },
+      { label: 'Hustle to make the difference — odd jobs', meta: 'Earn it',
+        apply: (s) => { s.cash -= Math.min(s.cash, 3000); s.future += 10; s.peace += 4;
+          if (Math.random() < 0.6) { s.cash += 5000; return story('You wash 4 cars over 2 weeks, help your aunt sort her shop, do extra chores for pay. You make the 5K. The trip is sweeter because you earned it.'); }
+          else { s.peace -= 2; return story('You hustle hard but only make 2.5K extra. You\'re still short. You learn that making money is harder than spending it. Useful early lesson.'); } } },
+      { label: 'Borrow 5K from your older sibling', meta: 'Sibling debt',
+        apply: (s) => { s.liabilities += 5000; s.peace += 4; s.future -= 8;
+          return story('Sister lends you the 5K. You go. Trip was great. Now you owe her — and she\'ll bring it up at the worst times for the next 2 years. Debt has emotional costs too.'); } },
+    ],
+  },
+  { id: 't2_peer_pressure', q: 2, core: true,
+    title: 'Friends want to skip school for a hangout',
+    setup: 'Three of your friends are skipping school Friday for a hangout — 1K entry fee for an arcade place + lunch. They\'re asking if you\'re in.',
+    choices: [
+      { label: 'Skip school, pay the 1K', meta: 'Risky vibe',
+        cost: 1000,
+        apply: (s) => { s.peace += 6; s.future -= 6; s.tags.skippedSchool = true;
+          if (Math.random() < 0.4) { s.peace -= 12; s.future -= 14; return story('Class teacher noticed. Calls home. Parents are FURIOUS. Phone confiscated for a month. Pocket money frozen. You learn that consequences hit harder than fun.'); }
+          else { return story('Got away with it. Day was fun. But the calculation isn\'t worth it long-term — you\'re betting your parents\' trust against one day of arcade.'); } } },
+      { label: 'Decline, attend school', meta: 'Boring W',
+        apply: (s) => { s.peace -= 3; s.future += 8;
+          return story('You go to school. Two friends get caught. Their parents are called. You quietly thank yourself for not joining.'); } },
+      { label: 'Counter — propose Saturday instead', meta: 'Social diplomacy',
+        apply: (s) => { s.cash -= Math.min(s.cash, 1000); s.peace += 4;
+          return story('You suggest Saturday. Two of them agree. The other still skips. Saturday\'s hangout is fun and zero risk. You learn how to redirect group decisions.'); } },
+      { label: 'Snitch to a parent', meta: 'Loyal but...',
+        apply: (s) => { s.peace -= 6; s.future += 4;
+          return story('You tell your mum. Mum tells the other parent. Group hangout is canceled. Your friends find out. You\'re "the snitch" for 3 weeks. The friendships heal but slowly. Doing the right thing has a cost.'); } },
+    ],
+  },
+  { id: 't2_clothing', q: 2, core: false,
+    title: 'New school year — uniform plus normal clothes',
+    setup: 'Term break shopping. Mum gave you 5K to "look smart for the new term." You can stretch it across uniform repairs + 1-2 cool casual pieces, OR blow most on one statement outfit.',
+    choices: [
+      { label: 'Smart spending: 2K uniform + 2K casual + 1K saved', meta: 'Mature',
+        cost: 4000,
+        apply: (s) => { s.cash += 1000; s.assets += 1000; s.future += 8; s.peace += 4;
+          return story('You stretch the budget. Uniform looks fresh, you got 2 casual pieces, AND you saved 1K. Mum is proud. You realize budgeting isn\'t restriction — it\'s power.'); } },
+      { label: 'One big statement outfit — 4.5K', meta: 'Flex mode',
+        cost: 4500,
+        apply: (s) => { s.peace += 6; s.future -= 6;
+          return story('You buy one fire outfit. You wear it twice in the first week. By month 2 it\'s "old." You also have nothing left for emergencies. The uniform is also looking rough.'); } },
+      { label: 'Cheap everywhere, save 3K', meta: 'Tight',
+        cost: 2000,
+        apply: (s) => { s.assets += 3000; s.peace -= 3; s.future += 10;
+          return story('You buy basics. Friends notice. Some tease. You have 3K saved. By December you\'re glad you have it when something pops up.'); } },
+    ],
+  },
+  { id: 't3_holiday_job', q: 3, core: true,
+    title: 'School holidays — 6 weeks',
+    setup: 'Long holiday. Aunty offered you a part-time job at her shop for 4 weeks: 8K total. Your friends are planning trips and hangouts. Doing both is hard.',
+    choices: [
+      { label: 'Take the job — earn the 8K', meta: 'Future-you wins',
+        apply: (s) => { s.cash += 8000; s.future += 14; s.peace += 4; s.tags.holidayJob = true;
+          return story('You work 4 weeks. Boring some days. You learn how to handle customers, give change, manage stock. By the end you have 8K. More importantly, you have work experience that\'ll matter on every future application.'); } },
+      { label: 'Half job, half hanging out', meta: 'Balance',
+        apply: (s) => { s.cash += 4000; s.future += 8; s.peace += 6;
+          return story('You work 2 weeks, hang out 4. You earn 4K and still have a fun holiday. Aunty is slightly disappointed but okay with it.'); } },
+      { label: 'Skip the job — it\'s holiday', meta: 'Pure rest',
+        apply: (s) => { s.peace += 8; s.future -= 6;
+          return story('You rest, hang with friends, gaming, sleeping. By week 5 you\'re bored. Your friends with hustles have their own money. You\'re asking parents for 200 bob. You feel it.'); } },
+      { label: 'Negotiate — work full time, ask for 12K', meta: 'Bold',
+        apply: (s) => { if (Math.random() < 0.4) { s.cash += 12000; s.future += 18; s.peace += 6; return story('Aunty agrees because you came with reasoning ("longer hours, helping with stock"). 12K. You learn that asking for more is a skill.'); } else { s.cash += 8000; s.future += 12; return story('She says no, sticks at 8K. You take it. No harm done. Lesson: ask, even when you might be told no.'); } } },
+    ],
+  },
+  { id: 't3_family_emergency', q: 3, core: true,
+    title: 'Younger sibling needs school fees, parents are tight',
+    setup: 'Mum sits you down. Your young cousin\'s school fees aren\'t fully sorted. She asks if you\'d contribute 3K from your savings. You have 6K saved.',
+    choices: [
+      { label: 'Send 3K — family is family', cost: 3000, apply: (s) => { s.peace += 8; s.future -= 4; return story('You send the 3K. Mum hugs you. Your cousin gets to stay in school. You feel grown up. The savings are smaller but the lesson is huge: money can do real good when you have it.'); } },
+      { label: 'Send 1K — boundary', cost: 1000, apply: (s) => { s.peace += 2; return story('You contribute what you can without depleting yourself. Mum understands. Cousin\'s fees are sorted other ways.'); } },
+      { label: 'Decline — that\'s YOUR money', apply: (s) => { s.peace -= 8; s.future += 2; return story('You say no. Mum is silent. You feel it for weeks. The money\'s still yours but the relationship cooled. Family money decisions are never just financial.'); } },
+    ],
+  },
+  { id: 't4_year_end', q: 4, core: true,
+    title: 'End of year — what did you build?',
+    setup: 'It\'s December. Reviewing your year. The friends who saved + worked + were patient look noticeably different from those who blew everything.',
+    choices: [
+      { label: 'Plan: Save 50% of every cash gift next year', meta: 'Future-self mode',
+        apply: (s) => { s.future += 18; s.peace += 6; s.tags.savingsHabit = true;
+          return story('You commit to a system: every cash gift, half goes to savings before you "see" the rest. By age 18 you could have 30K-50K saved. That\'s a foundation most people don\'t build until their late 20s.'); } },
+      { label: 'Plan: Open an MMF account through parents', meta: 'Real product',
+        apply: (s) => { s.future += 14; s.peace += 5; s.tags.startedMMF = true;
+          return story('Most MMFs allow under-18 accounts via guardian. You research with mum. Set up Etica or Sanlam. Even small amounts compound. By 18 you could have 60K+ from minimum contributions.'); } },
+      { label: 'Plan: Do nothing different', meta: 'Default mode',
+        apply: (s) => { s.future -= 4;
+          return story('You\'ll wing it. Most people do. Most people are also broke at 30. Patterns set in your teens are hard to break later.'); } },
+    ],
+  },
+];
+
+const TEEN_SURPRISES = [
+  { id: 'phone_break', title: 'Your phone screen cracked',
+    setup: 'You dropped it during PE. Spider web.',
+    choices: [
+      { label: 'Tell parents, they fix it — 2K', cost: 2000, apply: (s) => { s.peace += 2; return story('Parents are mildly annoyed but cover it. You promise to be more careful.'); } },
+      { label: 'Save up to fix it yourself — 2K from pocket money', apply: (s) => { s.cash -= Math.min(s.cash, 2000); s.peace += 4; s.future += 4; return story('You spend 2 months fixing it yourself. Parents are impressed by your maturity. The phone is fixed AND you\'ve learned responsibility.'); } },
+      { label: 'Live with it', apply: (s) => { s.peace -= 4; return story('Ghost-touch is now a feature. Your phone DM\'d a girl with gibberish. The shame finally moves you to fix it.'); } },
+    ],
+  },
+  { id: 'lost_money', title: 'You lost 500 bob',
+    setup: 'Was in your pocket, now gone. Maybe in the matatu, maybe at school.',
+    choices: [
+      { label: 'Tell parents the truth', apply: (s) => { s.peace += 4; return story('Mum is annoyed but appreciates honesty. She gives you 200 to get home. You learn carrying cash carelessly is a skill issue.'); } },
+      { label: 'Lie that you "spent it on books"', apply: (s) => { s.peace -= 6; if (Math.random() < 0.5) return story('Mum buys it. You skirt by. But you\'re carrying a small lie. It feels heavy.'); else return story('Mum asks for receipts. You stammer. The truth comes out worse than honest. Trust dented.'); } },
+    ],
+  },
+  { id: 'group_pressure_purchase', title: 'Friends pressuring a group purchase',
+    setup: 'They\'re pooling 800 each for a "group surprise" for a popular kid\'s birthday. You barely know him.',
+    choices: [
+      { label: 'Pay the 800 to fit in', cost: 800, apply: (s) => { s.peace += 1; return story('You pay. Surprise happens. The popular kid says "thanks guys." That\'s it. You wonder if it was worth 800.'); } },
+      { label: 'Pay 200, "this is what I have"', cost: 200, apply: (s) => { s.peace += 3; return story('You contribute small. Group is fine with it. You\'re part of the gesture without overspending.'); } },
+      { label: 'Decline politely', apply: (s) => { s.peace -= 2; s.future += 3; return story('You say no thanks. Two friends roll their eyes. You realize they\'ll forget by next week. The 800 stays in your account.'); } },
+    ],
+  },
+];
+
+
+// ============================================================
+// HELPERS & TRACK ROUTING
+// ============================================================
+function story(text) { return text; }
+function fmt(n) { return Math.round(n).toLocaleString('en-KE'); }
+function netWorth() { return STATE.cash + STATE.assets - STATE.liabilities; }
+function wellbeing() { return Math.round((STATE.peace + STATE.future) / 2); }
+
+function getScenarios() {
+  if (STATE.track === 'adults') return ADULT_SCENARIOS;
+  if (STATE.track === 'uni') return UNI_SCENARIOS;
+  return TEEN_SCENARIOS;
+}
+function getSurprises() {
+  if (STATE.track === 'adults') return ADULT_SURPRISES;
+  if (STATE.track === 'uni') return UNI_SURPRISES;
+  return TEEN_SURPRISES;
+}
+function getTrack() { return TRACKS[STATE.track]; }
+
+function activeScenarios() {
+  const all = getScenarios();
+  return STATE.mode === 'quick' ? all.filter(s => s.core) : all;
+}
+function scenariosForQuarter(q) {
+  return activeScenarios().filter(s => s.q === q);
+}
+
+// Process a quarter's automatic cashflow. Returns recap object.
+function processQuarter(q) {
+  if (q <= STATE.lastProcessedQuarter) return null;
+  const track = getTrack();
+  const sal = track.salaryOptions[STATE.salary].amt * 3;
+  const life = track.lifestyleOptions[STATE.lifestyle].cost * 3;
+  const liabService = Math.round(STATE.liabilities * 0.04);
+  STATE.cash += sal;
+  STATE.cash -= life;
+  if (STATE.liabilities > 0) {
+    const payment = Math.min(STATE.cash, liabService + Math.round(STATE.liabilities * 0.08));
+    const principalPart = payment - liabService;
+    STATE.cash -= payment;
+    STATE.liabilities = Math.max(0, STATE.liabilities - principalPart);
+  }
+  if (STATE.cash < 0) STATE.cash = 0; // never goes negative; rest converts elsewhere
+  STATE.lastProcessedQuarter = q;
+  return { sal, life, liabService };
+}
+
+// Surprise scheduling: trigger one surprise in Q2 and one in Q3 (random)
+function maybeQueueSurprise() {
+  if (STATE.quarter === 2 && STATE.scenarioIdx === 1 && !STATE.tags._surprise2) {
+    const pool = getSurprises();
+    STATE.surpriseQueue.push(pool[Math.floor(Math.random() * pool.length)]);
+    STATE.tags._surprise2 = true;
+  }
+  if (STATE.quarter === 3 && STATE.scenarioIdx === 1 && !STATE.tags._surprise3) {
+    const pool = getSurprises();
+    let pick;
+    do { pick = pool[Math.floor(Math.random() * pool.length)]; } while (false);
+    STATE.surpriseQueue.push(pick);
+    STATE.tags._surprise3 = true;
+  }
+  if (STATE.quarter === 4 && STATE.scenarioIdx === 0 && !STATE.tags._surprise4 && STATE.mode === 'deep') {
+    const pool = getSurprises();
+    STATE.surpriseQueue.push(pool[Math.floor(Math.random() * pool.length)]);
+    STATE.tags._surprise4 = true;
+  }
+}
+
+// ============================================================
+// RENDER ROUTING
+// ============================================================
+const app = document.getElementById('app');
+
+function render() {
+  switch (STATE.screen) {
+    case 'intro': return renderIntro();
+    case 'track': return renderTrackPicker();
+    case 'mode': return renderMode();
+    case 'salary': return renderSalary();
+    case 'lifestyle': return renderLifestyle();
+    case 'quarter_intro': return renderQuarterIntro();
+    case 'play': return renderPlay();
+    case 'surprise': return renderSurprise();
+    case 'quarter_recap': return renderQuarterRecap();
+    case 'lifestyle_check': return renderLifestyleCheck();
+    case 'end': return renderEnd();
+    default: return renderIntro();
+  }
+}
+
+function renderIntro() {
+  app.innerHTML = `
+    <h1 class="display title">Pesa <span class="accent">Path</span></h1>
+    <p class="tag mono">A money decisions simulator. Kenyan flavored. Every choice has consequences.</p>
+
+    <div class="card gold">
+      <h2>How this works</h2>
+      <p>Pick a track that fits where you are: <strong>Teen</strong>, <strong>University Student</strong>, or <strong>Young Professional</strong>. You'll play through a year (or one school term, for teens) of real-life money decisions — family obligations, the salary creep, the loan-shark, the plot scam, the rally everyone's chasing.</p>
+      <p>Every choice updates two scores: <strong>Net Worth</strong> (what you actually have) and <strong>Wellbeing</strong> (peace of mind + future security). Some choices look great today and ruin you in 6 months. Some look painful and pay off massively. That's the lesson.</p>
+      <p>Choose <strong>Quick</strong> mode (~10 decisions, 15 min) or <strong>Deep</strong> mode (full library, ~25 min, includes surprise events). The debrief at the end shows what your choices actually said about you.</p>
+    </div>
+
+    <div class="card">
+      <div class="info-toggle" onclick="document.getElementById('defs').classList.toggle('open')">▸ What do the scores mean?</div>
+      <div id="defs" class="info-body">
+        <p><strong>Cash</strong> — M-Pesa or bank money you can use right now.</p>
+        <p><strong>Assets</strong> — investments, savings, plots, pension. Money that grows or holds value.</p>
+        <p><strong>Liabilities</strong> — loans, Fuliza, IOUs. Money that costs you.</p>
+        <p><strong>Net Worth</strong> = Cash + Assets − Liabilities.</p>
+        <p><strong>Peace of Mind</strong> — your current stress level (high = chill).</p>
+        <p><strong>Future Security</strong> — how protected long-term you are.</p>
+        <p><strong>Wellbeing</strong> = average of Peace and Future.</p>
+      </div>
+    </div>
+
+    <button class="btn primary" onclick="STATE.screen='track'; render();">Start →</button>
+    <p class="footer-note">A money decisions simulator • Offline • Replayable</p>
+  `;
+}
+
+function renderTrackPicker() {
+  app.innerHTML = `
+    <span class="back-link" onclick="STATE.screen='intro'; render();">← back</span>
+    <h1 class="display title">Pick your <span class="accent">track</span></h1>
+    <p class="tag mono">Same engine, age-appropriate scenarios. Numbers calibrated to each life stage.</p>
+
+    <div class="track-cards">
+      ${Object.entries(TRACKS).map(([k, t]) => `
+        <div class="track-card" onclick="pickTrack('${k}')">
+          <div class="age">${t.age}</div>
+          <div class="name">${t.name}</div>
+          <div class="desc">${t.desc}</div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+function pickTrack(t) {
+  STATE.track = t;
+  STATE.peace = TRACKS[t].initialPeace;
+  STATE.future = TRACKS[t].initialFuture;
+  STATE.screen = 'mode';
+  render();
+}
+
+function renderMode() {
+  app.innerHTML = `
+    <span class="back-link" onclick="STATE.screen='track'; render();">← back</span>
+    <h1 class="display title">Pick your <span class="accent">depth</span></h1>
+    <p class="tag mono">No right answer. Both versions teach. Different vibes.</p>
+
+    <div class="mode-cards">
+      <div class="mode-card" onclick="STATE.mode='quick'; STATE.screen='salary'; render();">
+        <div class="name">Quick</div>
+        <div class="desc">~10 decisions, 4 quarters, ~15 min. Core scenarios only.</div>
+      </div>
+      <div class="mode-card" onclick="STATE.mode='deep'; STATE.screen='salary'; render();">
+        <div class="name">Deep</div>
+        <div class="desc">Full library, ~25 min. Includes surprise events you didn't see coming.</div>
+      </div>
+    </div>
+  `;
+}
+
+function renderSalary() {
+  const track = getTrack();
+  const periodLabel = STATE.track === 'teens' ? 'pocket money' : (STATE.track === 'uni' ? 'monthly funds' : 'monthly take-home');
+  app.innerHTML = `
+    <span class="back-link" onclick="STATE.screen='mode'; render();">← back</span>
+    <h1 class="display title">Your <span class="accent">starting</span> point</h1>
+    <p class="tag mono">This is your ${periodLabel}. Different starts, same lessons.</p>
+
+    <div class="salary-grid">
+      ${Object.entries(track.salaryOptions).map(([k, v]) => `
+        <div class="salary-pick" onclick="pickSalary('${k}')">
+          <div class="name">${v.name}</div>
+          <div class="amt">KSh ${fmt(v.amt)}/month</div>
+          <div class="desc">${v.desc}</div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+function pickSalary(k) {
+  STATE.salary = k;
+  STATE.cash = getTrack().salaryOptions[k].amt;
+  STATE.screen = 'lifestyle';
+  render();
+}
+
+function renderLifestyle() {
+  const track = getTrack();
+  app.innerHTML = `
+    <span class="back-link" onclick="STATE.screen='salary'; render();">← back</span>
+    <h1 class="display title">Your <span class="accent">lifestyle</span></h1>
+    <p class="tag mono">Monthly fixed costs. You can adjust this between quarters.</p>
+
+    ${Object.entries(track.lifestyleOptions).map(([k, v]) => `
+      <div class="card">
+        <h3>${v.name} — KSh ${fmt(v.cost)}/mo</h3>
+        <p>${v.desc}</p>
+        <button class="btn" onclick="pickLifestyle('${k}')">Choose ${v.name}</button>
+      </div>
+    `).join('')}
+  `;
+}
+
+function pickLifestyle(k) {
+  STATE.lifestyle = k;
+  STATE.screen = 'quarter_intro';
+  render();
+}
+
+function renderHud() {
+  return `
+    <div class="hud">
+      <div class="stat">
+        <div class="v ${STATE.cash >= 0 ? 'pos' : 'neg'}">${fmt(STATE.cash)}</div>
+        <div class="l">Cash</div>
+      </div>
+      <div class="stat">
+        <div class="v">${fmt(STATE.assets)}</div>
+        <div class="l">Assets</div>
+      </div>
+      <div class="stat">
+        <div class="v ${STATE.liabilities > 0 ? 'neg' : ''}">${fmt(STATE.liabilities)}</div>
+        <div class="l">Liabilities</div>
+      </div>
+    </div>
+  `;
+}
+
+function renderQuarterIntro() {
+  const recap = processQuarter(STATE.quarter);
+  const track = getTrack();
+  const labels = STATE.track === 'teens'
+    ? ['Term Week 1-3', 'Term Mid', 'Term End', 'Holiday Season']
+    : (STATE.track === 'uni' ? ['Sem 1 Start', 'Sem 1 Mid', 'Sem 2 Start', 'Sem 2 End'] : ['Q1: Foundations', 'Q2: Real Life Hits', 'Q3: Markets & Moves', 'Q4: Year-End']);
+  app.innerHTML = `
+    ${renderHud()}
+    <div class="quarter-banner">PERIOD ${STATE.quarter} OF 4 — ${labels[STATE.quarter - 1].toUpperCase()}</div>
+    ${recap ? `
+      <div class="recap">
+        <h3 style="font-family: 'Fraunces', serif; margin-bottom: 12px;">Your statement</h3>
+        <div class="row"><span class="l">Income (3 months)</span><span class="v pos">+${fmt(recap.sal)}</span></div>
+        <div class="row"><span class="l">Lifestyle costs (${track.lifestyleOptions[STATE.lifestyle].name})</span><span class="v neg">−${fmt(recap.life)}</span></div>
+        ${recap.liabService > 0 ? `<div class="row"><span class="l">Debt service</span><span class="v neg">−${fmt(recap.liabService)}+</span></div>` : ''}
+        <div class="row total"><span>Cash on hand</span><span>KSh ${fmt(STATE.cash)}</span></div>
+      </div>
+    ` : ''}
+    <div class="card">
+      <h2>Ready for Period ${STATE.quarter}?</h2>
+      <p>You have ${scenariosForQuarter(STATE.quarter).length} decisions this period. Take your time. The choices compound.</p>
+      <button class="btn primary" onclick="STATE.screen='play'; STATE.scenarioIdx=0; render();">Begin Period ${STATE.quarter}</button>
+      ${STATE.quarter > 1 ? `<button class="btn" onclick="STATE.screen='lifestyle_check'; render();">Adjust lifestyle first</button>` : ''}
+    </div>
+  `;
+}
+
+function renderLifestyleCheck() {
+  const track = getTrack();
+  app.innerHTML = `
+    ${renderHud()}
+    <div class="card">
+      <h2>Adjust your lifestyle?</h2>
+      <p>Currently: <strong>${track.lifestyleOptions[STATE.lifestyle].name}</strong> — KSh ${fmt(track.lifestyleOptions[STATE.lifestyle].cost)}/mo.</p>
+      <div class="lifestyle-row">
+        ${Object.entries(track.lifestyleOptions).map(([k, v]) => `
+          <button class="btn ${k === STATE.lifestyle ? 'sel' : ''}" onclick="STATE.lifestyle='${k}'; render();">
+            <div class="label">${v.name}</div>
+            <div class="meta">${fmt(v.cost)}/mo</div>
+          </button>
+        `).join('')}
+      </div>
+      <button class="btn primary" onclick="STATE.screen='play'; STATE.scenarioIdx=0; render();">Continue with ${track.lifestyleOptions[STATE.lifestyle].name} →</button>
+    </div>
+  `;
+}
+
+function renderPlay() {
+  // Check for queued surprises before rendering decision
+  maybeQueueSurprise();
+  if (STATE.surpriseQueue.length > 0 && STATE.mode === 'deep') {
+    STATE.screen = 'surprise';
+    render();
+    return;
+  }
+
+  const scenarios = scenariosForQuarter(STATE.quarter);
+  if (STATE.scenarioIdx >= scenarios.length) {
+    STATE.screen = 'quarter_recap';
+    render();
+    return;
+  }
+  const sc = scenarios[STATE.scenarioIdx];
+  const completed = activeScenarios().filter(s => s.q < STATE.quarter).length + STATE.scenarioIdx;
+
+  app.innerHTML = `
+    ${renderHud()}
+    <div class="progress">
+      ${activeScenarios().map((_, i) => `<div class="seg ${i < completed ? 'done' : (i === completed ? 'cur' : '')}"></div>`).join('')}
+    </div>
+    <div class="card">
+      <span class="pill q">PERIOD ${sc.q} · DECISION ${STATE.scenarioIdx + 1} OF ${scenarios.length}</span>
+      <h2 style="margin-top: 12px;">${sc.title}</h2>
+      <p>${sc.setup}</p>
+      <div style="margin-top: 16px;">
+        ${sc.choices.map((c, i) => {
+          const cost = c.cost || 0;
+          const insufficient = cost > STATE.cash;
+          const tight = !insufficient && cost > 0 && (STATE.cash - cost) < (getTrack().lifestyleOptions[STATE.lifestyle].cost / 3);
+          return `
+            <button class="btn ${tight ? 'warn' : ''} ${insufficient ? 'danger-cost' : ''}"
+                    ${insufficient ? 'disabled' : ''}
+                    onclick="pickChoice(${i})">
+              ${cost > 0 ? `<span class="cost">${insufficient ? `Need KSh ${fmt(cost - STATE.cash)} more` : `−KSh ${fmt(cost)}`}</span>` : ''}
+              <div class="label">${c.label}</div>
+              <div class="meta">${c.meta || ''}${tight ? ' • Will leave you tight' : ''}</div>
+            </button>
+          `;
+        }).join('')}
+      </div>
+    </div>
+  `;
+}
+
+function renderSurprise() {
+  const surprise = STATE.surpriseQueue[0];
+  if (!surprise) { STATE.screen = 'play'; render(); return; }
+
+  app.innerHTML = `
+    ${renderHud()}
+    <div class="card surprise">
+      <span class="pill surprise">⚡ SURPRISE EVENT</span>
+      <h2 style="margin-top: 12px;">${surprise.title}</h2>
+      <p>${surprise.setup}</p>
+      <div style="margin-top: 16px;">
+        ${surprise.choices.map((c, i) => {
+          const cost = c.cost || 0;
+          const insufficient = cost > STATE.cash;
+          return `
+            <button class="btn ${insufficient ? 'danger-cost' : ''}" ${insufficient ? 'disabled' : ''} onclick="pickSurpriseChoice(${i})">
+              ${cost > 0 ? `<span class="cost">${insufficient ? `Need KSh ${fmt(cost - STATE.cash)} more` : `−KSh ${fmt(cost)}`}</span>` : ''}
+              <div class="label">${c.label}</div>
+            </button>
+          `;
+        }).join('')}
+      </div>
+    </div>
+  `;
+}
+
+function pickSurpriseChoice(i) {
+  const surprise = STATE.surpriseQueue.shift();
+  const choice = surprise.choices[i];
+  if (choice.cost) STATE.cash -= choice.cost;
+  STATE.peace = Math.max(0, Math.min(100, STATE.peace));
+  STATE.future = Math.max(0, Math.min(100, STATE.future));
+  const storyText = choice.apply(STATE) || 'You handled it.';
+  STATE.peace = Math.max(0, Math.min(100, STATE.peace));
+  STATE.future = Math.max(0, Math.min(100, STATE.future));
+  STATE.log.push({ q: STATE.quarter, type: 'surprise', surprise: surprise.id, choice: choice.label, story: storyText });
+  STATE.pendingStory = { story: storyText, label: choice.label, isSurprise: true };
+  renderStoryThen();
+}
+
+function pickChoice(i) {
+  const sc = scenariosForQuarter(STATE.quarter)[STATE.scenarioIdx];
+  const choice = sc.choices[i];
+  if (choice.cost) STATE.cash -= choice.cost;
+  STATE.peace = Math.max(0, Math.min(100, STATE.peace));
+  STATE.future = Math.max(0, Math.min(100, STATE.future));
+  const storyText = choice.apply(STATE) || 'You made the choice.';
+  STATE.peace = Math.max(0, Math.min(100, STATE.peace));
+  STATE.future = Math.max(0, Math.min(100, STATE.future));
+  STATE.log.push({ q: sc.q, scenario: sc.id, choice: choice.label, story: storyText });
+  STATE.pendingStory = { story: storyText, label: choice.label, isSurprise: false };
+  renderStoryThen();
+}
+
+function renderStoryThen() {
+  const txt = STATE.pendingStory.story;
+  const tone = /scam|auctioneer|panic|cracks|cold|broke|spiral|disappear|gone|brutal|caught|FUR|blocking|fired|defaul/i.test(txt) ? 'bad' :
+               /compounds|smart|sleep well|future-you|relief|wealth|nodding|grateful|earned|saved|growing|win|infrastructure|insufferable|patience|payoff|magical|proud/i.test(txt) ? 'good' : '';
+  app.innerHTML = `
+    ${renderHud()}
+    <div class="card ${STATE.pendingStory.isSurprise ? 'surprise' : ''}">
+      <span class="pill ${STATE.pendingStory.isSurprise ? 'surprise' : 'q'}">${STATE.pendingStory.isSurprise ? 'SURPRISE OUTCOME' : 'OUTCOME'}</span>
+      <h3 style="margin-top: 12px; margin-bottom: 8px;">You chose: ${STATE.pendingStory.label}</h3>
+      <div class="story ${tone}">${txt}</div>
+      <button class="btn primary" onclick="advanceScenario()">Continue →</button>
+    </div>
+  `;
+}
+
+function advanceScenario() {
+  if (!STATE.pendingStory.isSurprise) STATE.scenarioIdx += 1;
+  STATE.pendingStory = null;
+  STATE.screen = 'play';
+  render();
+}
+
+function renderQuarterRecap() {
+  app.innerHTML = `
+    ${renderHud()}
+    <div class="card gold">
+      <h2>End of Period ${STATE.quarter}</h2>
+      <p>Net worth: <strong>KSh ${fmt(netWorth())}</strong>. Wellbeing: <strong>${wellbeing()}/100</strong>.</p>
+      ${STATE.quarter < 4 ? `
+        <button class="btn primary" onclick="STATE.quarter += 1; STATE.screen='quarter_intro'; render();">Continue to Period ${STATE.quarter + 1} →</button>
+      ` : `
+        <button class="btn primary" onclick="STATE.screen='end'; render();">See your final results →</button>
+      `}
+    </div>
+  `;
+}
+
+// ============================================================
+// END SCREEN — verdict + insights
+// ============================================================
+function renderEnd() {
+  processQuarter(4);
+  const nw = netWorth();
+  const wb = wellbeing();
+  const insights = generateInsights();
+
+  app.innerHTML = `
+    <h1 class="display title">Your <span class="accent">year</span></h1>
+    <p class="tag mono">${STATE.log.length} decisions. Here's what you became.</p>
+
+    <div class="end-scores">
+      <div class="end-score">
+        <div class="label">Net Worth</div>
+        <div class="value ${nw >= 0 ? 'pos' : 'neg'}">${fmt(nw)}</div>
+        <div class="sub">KSh</div>
+      </div>
+      <div class="end-score">
+        <div class="label">Wellbeing</div>
+        <div class="value ${wb >= 60 ? 'pos' : (wb >= 40 ? 'gold' : 'neg')}">${wb}</div>
+        <div class="sub">out of 100</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Breakdown</h3>
+      <div class="recap" style="border: none; padding: 0;">
+        <div class="row"><span class="l">Cash on hand</span><span class="v ${STATE.cash >= 0 ? 'pos' : 'neg'}">KSh ${fmt(STATE.cash)}</span></div>
+        <div class="row"><span class="l">Assets (investments, savings, plots)</span><span class="v pos">KSh ${fmt(STATE.assets)}</span></div>
+        <div class="row"><span class="l">Liabilities (loans, debts)</span><span class="v neg">−KSh ${fmt(STATE.liabilities)}</span></div>
+        <div class="row"><span class="l">Peace of Mind</span><span class="v">${STATE.peace}/100</span></div>
+        <div class="row"><span class="l">Future Security</span><span class="v">${STATE.future}/100</span></div>
+        <div class="row total"><span>Net Worth</span><span>KSh ${fmt(nw)}</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>What your choices said about you</h2>
+      ${insights.map(i => `
+        <div class="insight ${i.tone}">
+          <div class="head">${i.headline}</div>
+          <div class="body">${i.body}</div>
+        </div>
+      `).join('')}
+    </div>
+
+    <div class="card gold">
+      <h3>${verdict(nw, wb).title}</h3>
+      <p>${verdict(nw, wb).body}</p>
+    </div>
+
+    <button class="btn primary" onclick="resetGame()">Play again →</button>
+    <button class="btn" onclick="STATE.screen='track'; STATE.quarter=1; STATE.scenarioIdx=0; STATE.lastProcessedQuarter=0; STATE.cash=0; STATE.assets=0; STATE.liabilities=0; STATE.log=[]; STATE.tags={}; STATE.surpriseQueue=[]; render();">Try a different track →</button>
+    <p class="footer-note">Different starting choices. Different ending. That's the point.</p>
+  `;
+}
+
+function verdict(nw, wb) {
+  const t = STATE.track;
+  const isTeen = t === 'teens';
+  const isUni = t === 'uni';
+  const scaledHigh = isTeen ? 5000 : (isUni ? 30000 : 200000);
+  const scaledMid = isTeen ? 1000 : (isUni ? 8000 : 80000);
+
+  if (nw > scaledHigh && wb >= 65) return {
+    title: 'The quiet builder',
+    body: 'You played the long game. You said no when it mattered, you said yes to boring options that compound. You\'ll be in the rare position of being able to say no without drama. The portfolio is real. The peace is real. Friends will start asking you for advice.'
+  };
+  if (nw > scaledMid && wb >= 50) return {
+    title: 'On the right path',
+    body: 'You made some great moves and a few you\'ll learn from. The investments are real. The discipline is showing. Another year like this and you\'re solidly building wealth. The math is starting to compound in your favor.'
+  };
+  if (nw > 0 && wb < 50) return {
+    title: 'Profitable but stressed',
+    body: 'The numbers look fine but you\'re running anxious. Maybe you over-reached on lifestyle, maybe a few obligations chipped away at peace. The wealth is there but the cost is in your shoulders. Worth examining what would let you keep the gains AND breathe.'
+  };
+  if (nw <= 0 && wb >= 50) return {
+    title: 'Living well, not building',
+    body: 'You enjoyed the year. Family was supported, friends had a good time, no one was stressed. But your future-self has nothing to show for it. The lifestyle is sustainable only as long as the income is. One emergency away from a real problem.'
+  };
+  return {
+    title: 'A hard year, useful lessons',
+    body: 'Things didn\'t click. Maybe a scam, maybe a chain of bad luck, maybe choices that compounded the wrong way. The good news: every wreck is a curriculum. The patterns you saw this year — the shylock, the panic-sell, the stacked Fulizas — those are now lessons you carry. Next time, different.'
+  };
+}
+
+function generateInsights() {
+  const t = STATE.tags;
+  const out = [];
+  const track = STATE.track;
+
+  // ---- ADULT BAD PATTERNS ----
+  if (t.shylock) out.push({ tone: 'bad', headline: 'You went to the shylock',
+    body: 'Mzee\'s 20% per month is the most expensive money in Kenya. The "no paperwork" is an illusion — your logbook IS the paperwork. If you defaulted, the auctioneer\'s number was already saved in his phone. Some Kenyans have learned the hard way that the "buyers" who come for a "road test" on your panic-sale car are actually the auctioneers, driving it straight to the yard. Sasa hii ni gari yangu wapi mnaipeleka? Boss, this is no longer your gari.' });
+  if (t.stackedLoans) out.push({ tone: 'bad', headline: 'You stacked mobile lenders',
+    body: 'Fuliza, Tala, Branch — they don\'t coordinate, they just take. When salary lands, three apps deduct simultaneously. Your "real" salary is whatever\'s left after the bots eat first. Mobile lenders are convenience-priced at 30%+ APR. Emergencies, not lifestyle.' });
+  if (t.plotScam) out.push({ tone: 'bad', headline: 'You bought a plot you never visited',
+    body: 'You sent over a million based on WhatsApp pictures. Nine months later the agent is blocking your number. The "title deed" coordinates don\'t match the actual location. There is a goat. Kenyan land scams are a feature of the market — never wire money for land you haven\'t walked on with a lawyer.' });
+  if (t.forexScam || t.forexLoanScam) out.push({ tone: 'bad', headline: 'The forex signals group',
+    body: 'The 200K profit screenshots were Photoshop. The "master trader" is now uncontactable. Three other guys from your gym were in the same group. Real traders don\'t need joining fees from strangers — they need a brokerage account and time. If a strategy guarantees fast returns, the only guaranteed return is going to the person selling it.' });
+  if (t.panicSold) out.push({ tone: 'bad', headline: 'You panic-sold a bond',
+    body: 'You sold a 100K bond for 88K because you "needed liquidity." But bonds pay coupons regardless of price — if you\'d held to maturity, you\'d have gotten the full 100K plus interest. You crystallized a loss for no reason. Panic is a tax on people who don\'t understand what they own.' });
+  if (t.equityFOMO && !t.dca && !t.diversifiedEquity) out.push({ tone: 'bad', headline: 'You chased a rally',
+    body: 'When CNBC, your gym group, and your barber all agree a stock is going up, you\'re late. Buying after a 28% run is buying the top. The right move when an asset is hot is "what does the data say?" — not "how much should I put in?"' });
+  if (t.noInsurance) out.push({ tone: 'bad', headline: 'You skipped medical cover',
+    body: 'Brian was 27 and healthy. Then he wasn\'t. His 580K hospital bill came out of car-sale proceeds. Medical insurance at your age is 4-6K/month for proper cover. The math heavily favors having it.' });
+  if (t.ruracioFuliza) out.push({ tone: 'bad', headline: 'Fuliza-funded ruracio',
+    body: 'You hit Fuliza for the contribution. The wedding was beautiful. Three months later you\'re still paying for someone else\'s big day. There\'s a way to support friends without mortgaging your future — sometimes "I can do 25K, not 45K" is the actual loving move.' });
+  if (t.lifestyleCreep || t.lifestyleCreepEarly || t.kilimaniMove) out.push({ tone: 'bad', headline: 'Lifestyle creep caught you',
+    body: 'When salary went up, your costs went up to match. You\'re working harder for the same financial position. The trick rich people use is keeping lifestyle flat as income grows — that gap becomes investments. You\'ve seen it now. Next year, different.' });
+  if (t.pensionSkip) out.push({ tone: 'bad', headline: 'You skipped pension',
+    body: 'You said "I\'ll buy land instead." Land doesn\'t compound, doesn\'t pay you monthly, and is illiquid when you need cash. A 25-year-old saving 8K/month in a pension fund retires with 18M+. Skipping is borrowing from your 60-year-old self at infinite interest.' });
+  if (t.blackTaxFull && !t.familyCover) out.push({ tone: 'neutral', headline: 'You\'re funding the family the hard way',
+    body: 'You sent the full amount and felt good. The pattern is now established. Six months from now another emergency hits — and you\'re the default solution. Black tax is real love AND a real cost. The way out isn\'t saying no harder, it\'s upstream protection — family medical insurance (8-12K/mo for parent floaters from Britam, Jubilee, Old Mutual) so hospital scares don\'t hit your savings.' });
+
+  // ---- ADULT GOOD PATTERNS ----
+  if (t.startedMMF || t.startedSacco || t.diversified) out.push({ tone: 'good', headline: 'You built savings infrastructure',
+    body: 'MMF, SACCO, or both — you set up actual systems for your money. This single decision separates people who "try to save" from people who "save by default." In 5 years this compounds to actual wealth.' });
+  if (t.dca) out.push({ tone: 'good', headline: 'You chose dollar-cost averaging',
+    body: 'You ignored the noise and bought consistently regardless of price. This is how index investors quietly outperform stock-pickers. You\'re not trying to time anything — you\'re feeding the machine. The math loves you for this.' });
+  if (t.boughtBond || t.boughtDiscountBond) out.push({ tone: 'good', headline: 'You bought bonds when rates spiked',
+    body: 'When CBK hiked rates, you locked in 16% (or grabbed a discounted old bond at higher yield-to-maturity). Most retail Kenyans miss bond cycles entirely. You\'re thinking like a fund manager.' });
+  if (t.medicalCover) out.push({ tone: 'good', headline: 'You got proper medical cover',
+    body: 'You paid 4-6K/month for protection you hopefully never use. Insurance is the only product where you want to be a "loser" — paying premiums and never claiming means nothing went wrong.' });
+  if (t.familyCover) out.push({ tone: 'good', headline: 'You insured your family upstream',
+    body: 'Family medical floaters (Britam, Jubilee, Old Mutual, ICEA) cost 8-12K/mo and cover parents. You stopped emergencies from raiding your portfolio every 6 months. This is the move most successful Kenyans make in their 30s — you did it earlier.' });
+  if (t.payYourselfFirst || t.bonusAllInvest) out.push({ tone: 'good', headline: 'You automated your savings',
+    body: 'You set up auto-debit so saving happens before you see the money. This single change is the biggest predictor of wealth-building. Friction kills habits. Automation kills friction.' });
+  if (t.pensionMax || t.pensionMega || t.pensionPPP) out.push({ tone: 'good', headline: 'You took pension seriously in your 20s',
+    body: 'Most people start pension contributions in their late 30s and play catch-up. You started early. The 35 years of compounding ahead of you do 90% of the work. Future-you is grateful.' });
+  if (t.diversifiedEquity || t.diversified) out.push({ tone: 'good', headline: 'You diversified',
+    body: 'You spread risk instead of putting it all on one bet. When one position dropped, others held you up. Diversification feels boring when one thing is going up — and saves you when something crashes.' });
+
+  // ---- UNI PATTERNS ----
+  if (t.helbBlown) out.push({ tone: 'bad', headline: 'HELB blown in week 1',
+    body: 'You treated HELB like salary instead of a semester budget. By week 4 you were eating bread and Blueband. The friends who divided their boom by 14 weeks ate normally all semester. Math beats vibes.' });
+  if (t.budgetedHelb) out.push({ tone: 'good', headline: 'You budgeted your HELB',
+    body: 'You divided it across the semester. By end of term you still had money. You learned the discipline that 95% of campus didn\'t. This habit transfers to your first salary.' });
+  if (t.brianTax) out.push({ tone: 'neutral', headline: 'You paid the Brian tax',
+    body: 'Some friends are subscriptions you didn\'t sign up for. The 500 here, 800 there adds up to a side rent payment per year. Boundaries aren\'t rejection — they\'re honest love.' });
+  if (t.hustleDesign || t.hustleSnacks || t.hustleContent) out.push({ tone: 'good', headline: 'You ran a side hustle',
+    body: 'Your CV at graduation will look different from someone who only studied. Side hustles in campus build skills, networks, and capital. By the time you\'re job hunting, you\'re ahead.' });
+  if (t.tookInternship) out.push({ tone: 'good', headline: 'You took the internship',
+    body: 'The 24K stipend was small. The work experience and network were enormous. Most graduates without internships take 8-14 months to land a first job. You\'ll take 2-4.' });
+  if (t.tookFirstOffer) out.push({ tone: 'good', headline: 'You took the first offer',
+    body: 'The dream job rarely comes first. The pragmatic path is starting somewhere, building leverage, then negotiating up. You\'re already ahead of friends still waiting.' });
+  if (t.waitedForDream) out.push({ tone: 'neutral', headline: 'You waited for the dream',
+    body: 'Sometimes patience pays. Often it costs you the negotiation leverage of having "current employment." Career advice: take the offer, then upgrade in 12-18 months from a position of strength.' });
+
+  // ---- TEEN PATTERNS ----
+  if (t.canteenBlown) out.push({ tone: 'bad', headline: 'Canteen ate your money',
+    body: 'Small daily spends seem harmless. 100/day = 36,000/year. That\'s a phone, a laptop, or the start of an investment portfolio at 25. The teens who track their spending become the adults who build wealth.' });
+  if (t.packedSnacks) out.push({ tone: 'good', headline: 'You packed snacks from home',
+    body: 'You took mockery for a week and saved real money. By the time your friends understand what you did, you\'re already ahead. This is the same logic that builds adult wealth — small consistent decisions over time.' });
+  if (t.parentBeg) out.push({ tone: 'neutral', headline: 'You begged for the phone',
+    body: 'You got the iPhone. The new model dropped 6 months later and the cycle continued. Phones are status objects with rapid depreciation. The richest kids in school are usually NOT the ones with the newest phones — they\'re the ones whose parents understand opportunity cost.' });
+  if (t.miniHustle) out.push({ tone: 'good', headline: 'You ran a school hustle',
+    body: 'Whether sweets, homework help, or services — you ran a real micro-business. You learned about margins, customers, and risk. This experience is worth more than the money. Most adults never run a business. You did at 15.' });
+  if (t.holidayJob) out.push({ tone: 'good', headline: 'You worked during holidays',
+    body: 'Aunty\'s shop, even at 8K, gave you something most teens don\'t have: real work experience and your own earned money. You\'ll value money differently because you know what it took to earn it.' });
+  if (t.savingsHabit || t.startedMMF) out.push({ tone: 'good', headline: 'You started building wealth at a teen',
+    body: 'Most adults wish they\'d started saving at your age. You did. Compound interest from 15 vs from 25 is the difference between 8M and 2M at retirement. The math is wild. You\'re early. You\'re ahead.' });
+  if (t.skippedSchool) out.push({ tone: 'bad', headline: 'You skipped school',
+    body: 'You bet your parents\' trust against one day of fun. Sometimes you got away with it. Sometimes you didn\'t. The expected value of that bet is negative — you have much more to lose than to gain.' });
+  if (t.teenDebt) out.push({ tone: 'bad', headline: 'You took on debt as a teen',
+    body: 'Borrowing from parents for non-essential purchases sets a pattern. The 30K phone debt isn\'t just money — it\'s the start of "I want X now, I\'ll pay for it later." This pattern, scaled up, is how adults end up in 5M of consumer debt.' });
+
+  // ---- META ----
+  if (out.length === 0) {
+    out.push({ tone: 'neutral', headline: 'A neutral year',
+      body: 'You didn\'t make any big mistakes, but you also didn\'t set up the systems that build wealth. Next year — pick one savings vehicle, automate it, and let compounding start its work.' });
+  }
+
+  return out;
+}
+
+function resetGame() {
+  Object.assign(STATE, {
+    screen: 'intro', track: null, mode: null, salary: null, lifestyle: null,
+    cash: 0, assets: 0, liabilities: 0, peace: 70, future: 50,
+    quarter: 1, scenarioIdx: 0, log: [], tags: {},
+    lastProcessedQuarter: 0, pendingStory: null, surpriseQueue: [],
+  });
+  render();
+}
+
+window.pickTrack = pickTrack;
+window.pickSalary = pickSalary;
+window.pickLifestyle = pickLifestyle;
+window.pickChoice = pickChoice;
+window.pickSurpriseChoice = pickSurpriseChoice;
+window.advanceScenario = advanceScenario;
+window.resetGame = resetGame;
+
+render();
+</script>
+</body>
+</html>
